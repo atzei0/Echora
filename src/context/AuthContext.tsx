@@ -62,6 +62,8 @@ export interface UserAccount {
   nextChargeDate?: string | null;
   nextChargeAmount?: number | null;
   nextChargeAmountUncertain?: boolean;
+  laptGlutenFreeRedeemed?: boolean;
+  laptGlutenFreePendingCheckout?: boolean;
   role?: 'coach' | 'student';
   isCoach?: boolean;
 }
@@ -81,6 +83,8 @@ interface ServerAuthState {
   nextChargeDate: string | null;
   nextChargeAmount: number | null;
   nextChargeAmountUncertain: boolean;
+  laptGlutenFreeRedeemed: boolean;
+  laptGlutenFreePendingCheckout: boolean;
 }
 
 const DEFAULT_SERVER_AUTH_STATE: ServerAuthState = {
@@ -98,6 +102,8 @@ const DEFAULT_SERVER_AUTH_STATE: ServerAuthState = {
   nextChargeDate: null,
   nextChargeAmount: null,
   nextChargeAmountUncertain: false,
+  laptGlutenFreeRedeemed: false,
+  laptGlutenFreePendingCheckout: false,
 };
 
 interface AuthContextType {
@@ -173,6 +179,8 @@ const SERVER_ONLY_USER_KEYS = new Set([
   'nextChargeDate',
   'nextChargeAmount',
   'nextChargeAmountUncertain',
+  'laptGlutenFreeRedeemed',
+  'laptGlutenFreePendingCheckout',
   'role',
   'isCoach',
   'emailVerified',
@@ -485,6 +493,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nextChargeAmountUncertain: verifiedCoach
           ? false
           : Boolean(data?.nextChargeAmountUncertain),
+        laptGlutenFreeRedeemed: verifiedCoach
+          ? false
+          : Boolean(data?.laptGlutenFreeRedeemed),
+        laptGlutenFreePendingCheckout: verifiedCoach
+          ? false
+          : Boolean(data?.laptGlutenFreePendingCheckout),
       };
     } catch {
       return DEFAULT_SERVER_AUTH_STATE;
@@ -527,6 +541,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             nextChargeDate: nextState.nextChargeDate,
             nextChargeAmount: nextState.nextChargeAmount,
             nextChargeAmountUncertain: nextState.nextChargeAmountUncertain,
+            laptGlutenFreeRedeemed: nextState.laptGlutenFreeRedeemed,
+            laptGlutenFreePendingCheckout: nextState.laptGlutenFreePendingCheckout,
           }
         : prev
     );
@@ -850,6 +866,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nextChargeDate: verifiedServer.nextChargeDate,
         nextChargeAmount: verifiedServer.nextChargeAmount,
         nextChargeAmountUncertain: verifiedServer.nextChargeAmountUncertain,
+        laptGlutenFreeRedeemed: verifiedServer.laptGlutenFreeRedeemed,
+        laptGlutenFreePendingCheckout: verifiedServer.laptGlutenFreePendingCheckout,
       };
 
       if (!isHydrationCurrent(seq, uid)) {

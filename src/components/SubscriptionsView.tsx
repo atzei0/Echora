@@ -12,6 +12,7 @@ import {
   Calendar,
   XCircle,
   ShieldAlert,
+  Tag,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -69,6 +70,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const [verifyingCheckout, setVerifyingCheckout] = useState<boolean>(false);
   const [checkoutVerifiedSuccess, setCheckoutVerifiedSuccess] = useState<boolean>(false);
   const [pendingLoginForCheckout, setPendingLoginForCheckout] = useState<boolean>(false);
+  const [promoCodeInput, setPromoCodeInput] = useState<string>('');
+  const [applyingPromo, setApplyingPromo] = useState<boolean>(false);
+  const [releasingPromoCheckout, setReleasingPromoCheckout] = useState<boolean>(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
 
   const verifiedSessionHandledRef = useRef<string | null>(null);
 
@@ -80,6 +86,21 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         sessionStorage.removeItem(CHECKOUT_BINDING_KEY);
       } catch {}
       setCheckoutError('Pagamento annullato. Nessun addebito è stato effettuato.');
+      if (auth.currentUser) {
+        auth.currentUser
+          .getIdToken()
+          .then((token) =>
+            fetch('/api/release-checkout-promo', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+            })
+          )
+          .then(() => refreshSubscriptionStatus(true))
+          .catch(() => {});
+      }
       onClearCheckoutReturn?.();
       return;
     }
@@ -224,6 +245,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         throw new Error('Sessione di autenticazione scaduta o non valida. Effettua nuovamente il login.');
       }
 
+      const trimmedPromo = plan === 'monthly' ? promoCodeInput.trim() : '';
       const res = await fetch('/api/create-checkout-session', {
         method: 'POST',
         headers: {
@@ -232,6 +254,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         },
         body: JSON.stringify({
           plan,
+          ...(trimmedPromo ? { promoCode: trimmedPromo } : {}),
         }),
       });
 
@@ -405,6 +428,90 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       setCheckoutError(err.message || 'Errore durante l\'apertura dell\'aggiornamento pagamento.');
     } finally {
       setOpeningPortal(false);
+    }
+  };
+
+  const handleApplyPromoToExistingSubscription = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      openAuthModal('login');
+      return;
+    }
+    const code = promoCodeInput.trim();
+    if (!code) {
+      setPromoError('Inserisci un codice promozionale.');
+      return;
+    }
+
+    setApplyingPromo(true);
+    setPromoError(null);
+    setPromoSuccess(null);
+    setCheckoutError(null);
+    setActionSuccessMessage(null);
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        throw new Error('Sessione di autenticazione scaduta o non valida. Effettua nuovamente il login.');
+      }
+
+      const res = await fetch('/api/apply-promo-code', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ code }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Impossibile applicare il codice promozionale.');
+      }
+
+      await refreshSubscriptionStatus(true);
+      setPromoCodeInput('');
+      const okMsg =
+        data.message ||
+        'Codice promozionale applicato al prossimo rinnovo mensile.';
+      setPromoSuccess(okMsg);
+      setActionSuccessMessage(okMsg);
+    } catch (err: any) {
+      setPromoError(err?.message || 'Errore durante l\'applicazione del codice promozionale.');
+    } finally {
+      setApplyingPromo(false);
+    }
+  };
+
+  const handleReleasePendingPromoCheckout = async () => {
+    if (!user) {
+      openAuthModal('login');
+      return;
+    }
+    setReleasingPromoCheckout(true);
+    setCheckoutError(null);
+    setPromoError(null);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        throw new Error('Sessione di autenticazione scaduta.');
+      }
+      const res = await fetch('/api/release-checkout-promo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Impossibile sbloccare il tentativo precedente.');
+      }
+      await refreshSubscriptionStatus(true);
+    } catch (err: any) {
+      setCheckoutError(err?.message || 'Errore durante lo sblocco del checkout precedente.');
+    } finally {
+      setReleasingPromoCheckout(false);
     }
   };
 
@@ -614,6 +721,57 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               </button>
             </div>
           )}
+
+          {currentPlanKey === 'monthly' && !user?.cancelAtPeriodEnd && pendingPlanKey !== 'annual' && (
+            <div className="p-4 rounded-2xl bg-slate-950/75 border border-emerald-500/30 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-200">
+                  <Tag className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Codice promozionale sul prossimo rinnovo mensile</span>
+                </div>
+                {user?.laptGlutenFreeRedeemed && (
+                  <span className="text-[11px] font-bold text-amber-300">
+                    LAPTGLUTENFREE già riscattato su questo account
+                  </span>
+                )}
+              </div>
+              <form
+                onSubmit={handleApplyPromoToExistingSubscription}
+                className="flex flex-col sm:flex-row gap-2"
+              >
+                <input
+                  type="text"
+                  value={promoCodeInput}
+                  onChange={(e) => {
+                    setPromoCodeInput(e.target.value.toUpperCase());
+                    if (promoError) setPromoError(null);
+                  }}
+                  placeholder="Inserisci codice promozionale (es. LAPTGLUTENFREE)"
+                  maxLength={64}
+                  disabled={applyingPromo}
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-emerald-400"
+                />
+                <button
+                  type="submit"
+                  disabled={applyingPromo || !promoCodeInput.trim()}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                >
+                  {applyingPromo ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>Applica al prossimo rinnovo</span>
+                </button>
+              </form>
+              {promoError && (
+                <p className="text-xs text-red-300 font-medium">{promoError}</p>
+              )}
+              {promoSuccess && (
+                <p className="text-xs text-emerald-300 font-medium">{promoSuccess}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -781,22 +939,64 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 )}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => handleInitiateCheckout('monthly')}
-                disabled={loadingPlan === 'monthly'}
-                className="w-full py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs sm:text-sm border border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-md disabled:opacity-50 cursor-pointer"
-              >
-                {loadingPlan === 'monthly' ? (
-                  <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                ) : (
-                  <>
-                    <Lock className="w-4 h-4 text-sky-400" />
-                    <span>Acquista mensile</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+              <div className="space-y-3">
+                <div className="p-3 rounded-2xl bg-slate-950/75 border border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="monthly-checkout-promo"
+                      className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5"
+                    >
+                      <Tag className="w-3.5 h-3.5 text-sky-400" />
+                      <span>Codice promozionale (solo mensile)</span>
+                    </label>
+                    {user?.laptGlutenFreeRedeemed && (
+                      <span className="text-[10px] font-bold text-amber-300">
+                        LAPTGLUTENFREE già usato
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="monthly-checkout-promo"
+                    type="text"
+                    value={promoCodeInput}
+                    onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Codice promozionale opzionale"
+                    maxLength={64}
+                    disabled={loadingPlan === 'monthly'}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-sky-400"
+                  />
+                  {user?.laptGlutenFreePendingCheckout && (
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-amber-200 pt-0.5">
+                      <span>Sessione promozionale in sospeso.</span>
+                      <button
+                        type="button"
+                        onClick={handleReleasePendingPromoCheckout}
+                        disabled={releasingPromoCheckout}
+                        className="underline text-sky-300 hover:text-sky-200 font-bold disabled:opacity-50 cursor-pointer"
+                      >
+                        {releasingPromoCheckout ? 'Sblocco...' : 'Sblocca tentativo'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleInitiateCheckout('monthly')}
+                  disabled={loadingPlan === 'monthly'}
+                  className="w-full py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs sm:text-sm border border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-md disabled:opacity-50 cursor-pointer"
+                >
+                  {loadingPlan === 'monthly' ? (
+                    <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                  ) : (
+                    <>
+                      <Lock className="w-4 h-4 text-sky-400" />
+                      <span>Acquista mensile</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </div>
 

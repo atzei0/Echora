@@ -12,8 +12,9 @@ import {
   Sliders
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import francescaImg from '../assets/images/Documentazione Francesca Atzei x Claudia Bozzato-25.jpg';
-import studiaCantaImg from '../assets/images/IMG_8169.jpg';
+import francescaImg from '../assets/images/francesca_home.webp';
+import studiaCantaImg from '../assets/images/studia_canta_home.webp';
+import { prefetchTab } from '../utils/lazyRoutes';
 
 interface StartHereViewProps {
   notation: NoteNotation;
@@ -107,6 +108,9 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('about')}
+                    onMouseEnter={() => prefetchTab('about')}
+                    onFocus={() => prefetchTab('about')}
+                    onTouchStart={() => prefetchTab('about')}
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition-all hover:scale-105 active:scale-95 cursor-pointer"
                   >
                     <span>{isEn ? 'More about me...' : 'Altro su di me...'}</span>
@@ -123,6 +127,10 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                     <img
                       src={francescaImg}
                       alt="Francesca Vocal Coach"
+                      width={960}
+                      height={640}
+                      decoding="async"
+                      fetchPriority="high"
                       className="w-full h-full object-cover object-[50%_25%] group-hover:scale-105 transition-transform duration-500"
                       referrerPolicy="no-referrer"
                     />
@@ -167,6 +175,9 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('exercises')}
+                  onMouseEnter={() => prefetchTab('exercises')}
+                  onFocus={() => prefetchTab('exercises')}
+                  onTouchStart={() => prefetchTab('exercises')}
                   className="w-full mt-4 py-2.5 rounded-xl bg-[#fa83b5]/30 hover:bg-[#fa83b5] text-pink-100 hover:text-white border border-[#fa83b5]/50 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{t('step1Btn')}</span>
@@ -190,6 +201,9 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('workout')}
+                  onMouseEnter={() => prefetchTab('workout')}
+                  onFocus={() => prefetchTab('workout')}
+                  onTouchStart={() => prefetchTab('workout')}
                   className="w-full mt-4 py-2.5 rounded-xl bg-cyan-600/30 hover:bg-cyan-600 text-cyan-200 hover:text-white border border-cyan-500/40 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{t('step2Btn')}</span>
@@ -216,6 +230,9 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('cooldown')}
+                  onMouseEnter={() => prefetchTab('cooldown')}
+                  onFocus={() => prefetchTab('cooldown')}
+                  onTouchStart={() => prefetchTab('cooldown')}
                   className="w-full mt-4 py-2.5 rounded-xl bg-[#34D399]/30 hover:bg-[#34D399] text-emerald-100 hover:text-slate-950 border border-[#34D399]/50 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{t('step3Btn')}</span>
@@ -279,6 +296,9 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('tools', 'range')}
+                  onMouseEnter={() => prefetchTab('tools')}
+                  onFocus={() => prefetchTab('tools')}
+                  onTouchStart={() => prefetchTab('tools')}
                   className="w-full mt-4 py-2.5 rounded-xl bg-sky-500/30 hover:bg-sky-500 text-sky-100 hover:text-white border border-sky-500/50 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{isEn ? 'Go to other Tools' : 'Vai agli altri Strumenti'}</span>
@@ -314,6 +334,10 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
               <img
                 src={studiaCantaImg}
                 alt={isEn ? 'Study & Sing with me' : 'Studia e Canta con me'}
+                width={384}
+                height={512}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-[50%_40%] group-hover:scale-105 transition-transform duration-500"
                 referrerPolicy="no-referrer"
               />

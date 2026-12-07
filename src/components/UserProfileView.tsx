@@ -504,467 +504,505 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         </div>
       )}
 
-      {/* Main Profile Header Card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+      {/* Unified Profile & Subscription Panel */}
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
         {/* Glow backdrop */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-sky-500/10 blur-3xl rounded-full pointer-events-none" />
 
-        <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6 relative z-10">
-          {/* Left: User Avatar & Main Info */}
-          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-            <div className="relative group">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-tr from-sky-500 via-cyan-400 to-blue-600 p-1 shadow-2xl shadow-sky-500/20 flex items-center justify-center shrink-0 overflow-hidden relative">
-                {user.avatarUrl ? (
-                  <img src={user.avatarUrl} alt={user.name} className="w-full h-full rounded-full object-cover" />
-                ) : (
-                  <span className="text-3xl font-black text-slate-950">
-                    {user.firstName ? user.firstName.charAt(0).toUpperCase() : user.name.charAt(0).toUpperCase()}
-                  </span>
-                )}
-                
-                {/* Upload Overlay */}
-                <label 
-                  htmlFor="avatar-file-input" 
-                  className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center text-white text-[11px] font-extrabold opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer rounded-full"
-                  title="Clicca per caricare una foto dal tuo dispositivo"
-                >
-                  <Camera className="w-5 h-5 text-sky-400 mb-0.5" />
-                  <span>Cambia Foto</span>
-                </label>
-              </div>
-
-              <input 
-                id="avatar-file-input"
-                type="file" 
-                accept="image/jpeg,image/png,image/webp" 
-                onChange={handleAvatarFileChange} 
-                className="hidden" 
-              />
-
-              <div className="absolute -bottom-1 -right-1 p-2 rounded-full bg-slate-900 border border-slate-700 shadow-md text-sky-400" title={`Livello ${userLevel}`}>
-                <Trophy className="w-4 h-4 fill-sky-400/20" />
-              </div>
+        {/* Section 1: Informazioni personali */}
+        <div className="relative z-10 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+              <User className="w-3.5 h-3.5 shrink-0" />
+              <span>Informazioni personali</span>
             </div>
 
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-black text-white">{user.name}</h1>
-              
-              <p className="text-xs text-slate-400 flex items-center justify-center sm:justify-start gap-1.5 pt-0.5">
-                <Mail className="w-3.5 h-3.5 text-slate-500" />
-                <span>{user.email}</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Right: Quick Actions & Edit Trigger */}
-          <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-center md:justify-end">
             <button
+              type="button"
               onClick={() => setIsEditing(!isEditing)}
-              className="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Edit2 className="w-3.5 h-3.5 text-sky-400" />
               <span>{isEditing ? 'Annulla' : 'Modifica Profilo'}</span>
             </button>
-
-            <button
-              onClick={() => onNavigate('pricing')}
-              className="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition-all shadow-lg cursor-pointer"
-            >
-              <Zap className="w-3.5 h-3.5 fill-slate-950" />
-              <span>Abbonamento</span>
-            </button>
           </div>
+
+          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+            {/* User Avatar & Main Info */}
+            <div className="relative group shrink-0">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-sky-500 via-cyan-400 to-blue-600 p-1 shadow-xl shadow-sky-500/20 flex items-center justify-center shrink-0 overflow-hidden relative">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.name} className="w-full h-full rounded-full object-cover" />
+                ) : (
+                  <span className="text-2xl sm:text-3xl font-black text-slate-950">
+                    {user.firstName ? user.firstName.charAt(0).toUpperCase() : user.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
+
+                {/* Upload Overlay */}
+                <label
+                  htmlFor="avatar-file-input"
+                  className="absolute inset-0 bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center text-white text-[11px] font-bold opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer rounded-full"
+                  title="Clicca per caricare una foto dal tuo dispositivo"
+                >
+                  <Camera className="w-4 h-4 text-sky-400 mb-0.5" />
+                  <span>Cambia Foto</span>
+                </label>
+              </div>
+
+              <input
+                id="avatar-file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarFileChange}
+                className="hidden"
+              />
+
+              <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-slate-900 border border-slate-700 shadow-md text-sky-400" title={`Livello ${userLevel}`}>
+                <Trophy className="w-3.5 h-3.5 fill-sky-400/20" />
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight break-words">
+                {user.name}
+              </h1>
+
+              <p className="text-xs sm:text-sm text-slate-400 flex items-center justify-center sm:justify-start gap-1.5 min-w-0">
+                <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span className="truncate">{user.email}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Inline Edit Form */}
+          {isEditing && (
+            <form onSubmit={handleSaveProfile} className="pt-5 border-t border-slate-800/90 space-y-5 bg-slate-950/60 p-5 sm:p-6 rounded-2xl border border-slate-800/80">
+              <h3 className="text-sm font-black text-white flex items-center gap-2">
+                <User className="w-4 h-4 text-sky-400" /> Modifica dati profilo e Foto
+              </h3>
+
+              {/* Avatar Selector in Edit Form */}
+              <div className="space-y-2">
+                <label className="block text-slate-400 font-bold text-xs">Foto Profilo (max 350 KB, JPG/PNG/WebP)</label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label
+                    htmlFor="avatar-file-input-edit"
+                    className="px-3.5 py-2 rounded-xl bg-sky-950/80 border border-sky-500/40 text-sky-200 hover:bg-sky-900 text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Upload className="w-4 h-4 text-sky-400" /> Carica Immagine
+                  </label>
+                  <input
+                    id="avatar-file-input-edit"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarFileChange}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1.5">Nome</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={INPUT_LIMITS.NAME_MAX}
+                    value={editFirstName}
+                    onChange={(e) => setEditFirstName(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white outline-none focus:border-sky-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1.5">Cognome</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={INPUT_LIMITS.NAME_MAX}
+                    value={editLastName}
+                    onChange={(e) => setEditLastName(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white outline-none focus:border-sky-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1.5">Email (Account Verificato)</label>
+                  <input
+                    type="email"
+                    disabled
+                    readOnly
+                    value={user.email}
+                    className="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-400 outline-none cursor-not-allowed"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+                >
+                  Annulla
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Salva Modifiche
+                </button>
+              </div>
+            </form>
+          )}
         </div>
 
-        {/* Inline Edit Form Modal / Accordion */}
-        {isEditing && (
-          <form onSubmit={handleSaveProfile} className="mt-6 pt-6 border-t border-slate-800 space-y-5 bg-slate-950/60 p-5 sm:p-6 rounded-2xl">
-            <h3 className="text-sm font-black text-white flex items-center gap-2">
-              <User className="w-4 h-4 text-sky-400" /> Modifica dati profilo e Foto
-            </h3>
+        {/* Section 2: Abbonamento */}
+        <div className="mt-7 pt-7 border-t border-slate-800/90 space-y-5 relative z-10">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Abbonamento</span>
+          </div>
 
-            {/* Avatar Selector in Edit Form */}
-            <div className="space-y-2">
-              <label className="block text-slate-400 font-bold text-xs">Foto Profilo (max 350 KB, JPG/PNG/WebP)</label>
-              <div className="flex flex-wrap items-center gap-3">
-                <label 
-                  htmlFor="avatar-file-input-edit"
-                  className="px-3.5 py-2 rounded-xl bg-sky-950/80 border border-sky-500/40 text-sky-200 hover:bg-sky-900 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
-                >
-                  <Upload className="w-4 h-4 text-sky-400" /> Carica Immagine
-                </label>
-                <input 
-                  id="avatar-file-input-edit"
-                  type="file" 
-                  accept="image/jpeg,image/png,image/webp" 
-                  onChange={handleAvatarFileChange} 
-                  className="hidden" 
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div>
-                <label className="block text-slate-400 font-bold mb-1">Nome</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={INPUT_LIMITS.NAME_MAX}
-                  value={editFirstName}
-                  onChange={(e) => setEditFirstName(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 font-bold mb-1">Cognome</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={INPUT_LIMITS.NAME_MAX}
-                  value={editLastName}
-                  onChange={(e) => setEditLastName(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 font-bold mb-1">Email (Account Verificato)</label>
-                <input
-                  type="email"
-                  disabled
-                  readOnly
-                  value={user.email}
-                  className="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-3.5 py-2 text-slate-400 outline-none cursor-not-allowed"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
-              >
-                Annulla
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md"
-              >
-                <Save className="w-3.5 h-3.5" /> Salva Modifiche
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-
-      {/* Gestione Abbonamento nel Profilo */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-5">
-        {user.isCoach ? (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start space-x-3.5">
-              <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+          {user.isCoach ? (
+            <div className="flex items-start gap-3.5">
+              <div className="p-3 rounded-2xl bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-[10px] font-black uppercase tracking-wider mb-1 border border-purple-500/30">
-                  <span>Account Coach Autorizzato</span>
-                </div>
-                <h3 className="text-lg font-black text-white">
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-purple-300">
+                  Account Coach Autorizzato
+                </p>
+                <h3 className="text-lg sm:text-xl font-black text-white">
                   Accesso Completo Coach Illimitato
                 </h3>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
                   Il tuo account ha accesso completo e illimitato a tutte le sezioni e funzionalità di Echora senza necessità di sottoscrivere alcun abbonamento.
                 </p>
               </div>
             </div>
-          </div>
-        ) : user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trialing' ? (
-          (() => {
-            const currentPlan = user.subscriptionPlan;
-            const targetSwitchPlan: 'monthly' | 'annual' | null =
-              currentPlan === 'monthly'
-                ? 'annual'
-                : currentPlan === 'annual'
-                  ? 'monthly'
-                  : null;
-            const isLegacyPlan = currentPlan !== 'monthly' && currentPlan !== 'annual';
-            const endDateStr = formatDateIt(user.subscriptionPeriodEnd);
-            const startDateStr = formatDateIt(user.subscriptionPeriodStart);
-            const nextChargeDateStr = user.cancelAtPeriodEnd
-              ? 'Nessun altro addebito (rinnovo annullato)'
-              : formatDateIt(user.nextChargeDate || user.pendingPlanStartsAt || user.subscriptionPeriodEnd);
-            const nextChargeAmountStr = user.cancelAtPeriodEnd
-              ? '0,00 € (rinnovo annullato)'
-              : user.nextChargeAmountUncertain
-                ? 'Importo da verificare'
-                : typeof user.nextChargeAmount === 'number'
-                  ? formatEuroCents(user.nextChargeAmount)
-                  : 'Importo da verificare';
+          ) : user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trialing' ? (
+            (() => {
+              const currentPlan = user.subscriptionPlan;
+              const targetSwitchPlan: 'monthly' | 'annual' | null =
+                currentPlan === 'monthly'
+                  ? 'annual'
+                  : currentPlan === 'annual'
+                    ? 'monthly'
+                    : null;
+              const isLegacyPlan = currentPlan !== 'monthly' && currentPlan !== 'annual';
+              const endDateStr = formatDateIt(user.subscriptionPeriodEnd);
+              const startDateStr = formatDateIt(user.subscriptionPeriodStart);
+              const nextChargeDateStr = formatDateIt(
+                user.nextChargeDate || user.pendingPlanStartsAt || user.subscriptionPeriodEnd
+              );
+              const nextChargeAmountStr = user.cancelAtPeriodEnd
+                ? '0,00 €'
+                : user.nextChargeAmountUncertain
+                  ? 'Importo da verificare'
+                  : typeof user.nextChargeAmount === 'number'
+                    ? formatEuroCents(user.nextChargeAmount)
+                    : 'Importo da verificare';
 
-            return (
-              <>
-                <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                  <div className="flex items-start space-x-3.5">
-                    <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
-                      <ShieldCheck className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-1 border border-emerald-500/30">
-                        <span>
-                          {user.cancelAtPeriodEnd
-                            ? 'Stato: Attivo (Rinnovo annullato)'
-                            : 'Stato: Attivo'}
-                        </span>
+              const statusText =
+                user.subscriptionStatus === 'trialing'
+                  ? user.cancelAtPeriodEnd
+                    ? 'In prova · Rinnovo annullato'
+                    : 'Periodo di prova attivo'
+                  : user.cancelAtPeriodEnd
+                    ? 'Attivo · Rinnovo annullato'
+                    : 'Abbonamento attivo';
+
+              return (
+                <>
+                  <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <div
+                        className={`p-3 rounded-2xl border shrink-0 ${
+                          user.cancelAtPeriodEnd
+                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                            : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        }`}
+                      >
+                        <ShieldCheck className="w-6 h-6" />
                       </div>
-                      <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                        <span>{formatSubscriptionPlanName(currentPlan)}</span>
-                      </h3>
-                      <p className="text-xs text-sky-300 font-bold mt-0.5">
-                        Prezzo: {formatPlanPriceLabel(currentPlan)}
-                      </p>
+                      <div className="space-y-1 min-w-0">
+                        <div
+                          className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+                            user.cancelAtPeriodEnd ? 'text-amber-300' : 'text-emerald-400'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{statusText}</span>
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-black text-white leading-snug">
+                          {formatSubscriptionPlanName(currentPlan)}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-sky-300 font-bold tabular-nums">
+                          {formatPlanPriceLabel(currentPlan)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Pulsanti azione: Cambia piano & Annulla rinnovo (inclusi piani legacy quarterly/trial) */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
+                      {targetSwitchPlan ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmSwitchTarget(targetSwitchPlan)}
+                          disabled={
+                            switchingPlan ||
+                            Boolean(user.pendingPlan) ||
+                            Boolean(user.cancelAtPeriodEnd)
+                          }
+                          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                        >
+                          <Calendar className="w-4 h-4 shrink-0" />
+                          <span>Cambia piano</span>
+                        </button>
+                      ) : isLegacyPlan ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmSwitchTarget('monthly')}
+                            disabled={
+                              switchingPlan ||
+                              Boolean(user.pendingPlan) ||
+                              Boolean(user.cancelAtPeriodEnd)
+                            }
+                            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                          >
+                            <Calendar className="w-4 h-4 text-sky-400 shrink-0" />
+                            <span>Passa al mensile</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmSwitchTarget('annual')}
+                            disabled={
+                              switchingPlan ||
+                              Boolean(user.pendingPlan) ||
+                              Boolean(user.cancelAtPeriodEnd)
+                            }
+                            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                          >
+                            <Calendar className="w-4 h-4 shrink-0" />
+                            <span>Passa all&apos;annuale</span>
+                          </button>
+                        </>
+                      ) : null}
+
+                      {!user.cancelAtPeriodEnd && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCancelRenewalModal(true)}
+                          disabled={cancelingRenewal}
+                          className="px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-amber-300 hover:text-amber-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                        >
+                          <XCircle className="w-4 h-4 shrink-0" />
+                          <span>Annulla rinnovo</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Due pulsanti distinti: Cambia piano & Annulla rinnovo (inclusi piani legacy quarterly/trial) */}
-                  <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                    {targetSwitchPlan ? (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmSwitchTarget(targetSwitchPlan)}
-                        disabled={
-                          switchingPlan ||
-                          Boolean(user.pendingPlan) ||
-                          Boolean(user.cancelAtPeriodEnd)
-                        }
-                        className="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        <Calendar className="w-4 h-4" />
-                        <span>Cambia piano</span>
-                      </button>
-                    ) : isLegacyPlan ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmSwitchTarget('monthly')}
-                          disabled={
-                            switchingPlan ||
-                            Boolean(user.pendingPlan) ||
-                            Boolean(user.cancelAtPeriodEnd)
-                          }
-                          className="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                          <Calendar className="w-4 h-4 text-sky-400" />
-                          <span>Passa al mensile</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmSwitchTarget('annual')}
-                          disabled={
-                            switchingPlan ||
-                            Boolean(user.pendingPlan) ||
-                            Boolean(user.cancelAtPeriodEnd)
-                          }
-                          className="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                          <Calendar className="w-4 h-4" />
-                          <span>Passa all&apos;annuale</span>
-                        </button>
-                      </>
-                    ) : null}
+                  {/* Dettagli date e importi reali sincronizzati da Stripe in un'unica barra ordinata */}
+                  <div className="rounded-2xl bg-slate-950/75 border border-slate-800/90 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80">
+                    <div className="p-4 space-y-1">
+                      <span className="text-xs text-slate-400 block">Data di inizio</span>
+                      <strong className="text-sm sm:text-base font-bold text-white block tabular-nums">
+                        {startDateStr}
+                      </strong>
+                    </div>
 
-                    {!user.cancelAtPeriodEnd && (
-                      <button
-                        type="button"
-                        onClick={() => setShowCancelRenewalModal(true)}
-                        disabled={cancelingRenewal}
-                        className="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 hover:text-amber-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
-                      >
-                        <XCircle className="w-4 h-4" />
-                        <span>Annulla rinnovo</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Dettagli date e importi reali sincronizzati da Stripe */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-                  <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
-                    <span className="text-[11px] text-slate-400 block">Data di inizio</span>
-                    <strong className="text-xs sm:text-sm text-white">{startDateStr}</strong>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
-                    <span className="text-[11px] text-slate-400 block">Fine del periodo pagato</span>
-                    <strong className="text-xs sm:text-sm text-white">{endDateStr}</strong>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
-                    <span className="text-[11px] text-slate-400 block">Prossima data di addebito</span>
-                    <strong className="text-xs sm:text-sm text-white">{nextChargeDateStr}</strong>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
-                    <span className="text-[11px] text-slate-400 block">Importo prossimo addebito</span>
-                    <strong className="text-xs sm:text-sm text-sky-300">{nextChargeAmountStr}</strong>
-                  </div>
-                </div>
-
-                {currentPlan === 'monthly' && !user.cancelAtPeriodEnd && user.pendingPlan !== 'annual' && (
-                  <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                        <Tag className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Applica codice promozionale al prossimo rinnovo mensile</span>
+                    <div className="p-4 space-y-1">
+                      <span className="text-xs text-slate-400 block">
+                        {user.cancelAtPeriodEnd
+                          ? 'Attivo fino al'
+                          : user.subscriptionStatus === 'trialing'
+                            ? 'Fine prova / Primo rinnovo'
+                            : 'Prossimo rinnovo'}
                       </span>
-                      {user.laptGlutenFreeRedeemed && (
-                        <span className="text-[11px] font-bold text-amber-300">
-                          LAPTGLUTENFREE già utilizzato su questo account
+                      <strong className="text-sm sm:text-base font-bold text-white block tabular-nums">
+                        {user.cancelAtPeriodEnd ? endDateStr : nextChargeDateStr}
+                      </strong>
+                      {user.cancelAtPeriodEnd && (
+                        <span className="text-[11px] text-amber-300 block">
+                          Rinnovo automatico annullato
                         </span>
                       )}
                     </div>
-                    <form onSubmit={handleApplyPromoCode} className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        value={promoCodeInput}
-                        onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-                        placeholder="Inserisci codice promozionale (es. LAPTGLUTENFREE)"
-                        maxLength={64}
-                        disabled={applyingPromo}
-                        className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-sky-400"
-                      />
+
+                    <div className="p-4 space-y-1">
+                      <span className="text-xs text-slate-400 block">Importo prossimo addebito</span>
+                      <strong className="text-sm sm:text-base font-bold text-sky-300 block tabular-nums">
+                        {nextChargeAmountStr}
+                      </strong>
+                      {user.cancelAtPeriodEnd && (
+                        <span className="text-[11px] text-slate-400 block">
+                          Nessun addebito previsto
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {currentPlan === 'monthly' && !user.cancelAtPeriodEnd && user.pendingPlan !== 'annual' && (
+                    <div className="p-4 rounded-2xl bg-slate-950/55 border border-slate-800/80 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                          <Tag className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <span>Codice promozionale sul prossimo rinnovo mensile</span>
+                        </span>
+                        {user.laptGlutenFreeRedeemed && (
+                          <span className="text-[11px] font-bold text-amber-300">
+                            LAPTGLUTENFREE già utilizzato su questo account
+                          </span>
+                        )}
+                      </div>
+                      <form onSubmit={handleApplyPromoCode} className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={promoCodeInput}
+                          onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                          placeholder="Inserisci codice (es. LAPTGLUTENFREE)"
+                          maxLength={64}
+                          disabled={applyingPromo}
+                          className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-sky-400"
+                        />
+                        <button
+                          type="submit"
+                          disabled={applyingPromo || !promoCodeInput.trim()}
+                          className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 whitespace-nowrap"
+                        >
+                          {applyingPromo ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>Applica codice</span>
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
+                  {user.cancelAtPeriodEnd && !user.pendingPlan && (
+                    <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/35 text-xs text-amber-100 leading-relaxed">
+                      Il rinnovo automatico è stato disattivato. Il tuo <strong>{formatSubscriptionPlanName(currentPlan)}</strong> resterà attivo fino al <strong className="tabular-nums">{endDateStr}</strong> e non verrà effettuato alcun altro addebito.
+                    </div>
+                  )}
+
+                  {user.pendingPlan && (
+                    <div className="p-4 rounded-2xl bg-slate-950/75 border border-sky-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="space-y-2 text-xs">
+                        <p className="font-bold text-sky-300 uppercase tracking-wider text-[11px]">
+                          Cambio piano programmato alla scadenza (nessun addebito anticipato)
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-slate-300 tabular-nums">
+                          <span>
+                            Piano attuale: <strong className="text-white">{formatSubscriptionPlanName(currentPlan)}</strong>
+                          </span>
+                          <span>
+                            Scadenza piano attuale: <strong className="text-white">{endDateStr}</strong>
+                          </span>
+                          <span>
+                            Nuovo piano: <strong className="text-sky-300">{formatSubscriptionPlanName(user.pendingPlan)}</strong>
+                          </span>
+                          <span>
+                            Attivazione nuovo piano: <strong className="text-emerald-300">{formatDateIt(user.pendingPlanStartsAt || user.subscriptionPeriodEnd)}</strong>
+                          </span>
+                          <span className="sm:col-span-2">
+                            Importo alla data di attivazione: <strong className="text-sky-300">{user.nextChargeAmountUncertain || typeof user.pendingPlanAmount !== 'number' ? 'Importo da verificare' : formatEuroCents(user.pendingPlanAmount)}</strong>
+                          </span>
+                        </div>
+                      </div>
                       <button
-                        type="submit"
-                        disabled={applyingPromo || !promoCodeInput.trim()}
-                        className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                        type="button"
+                        onClick={handleCancelScheduledChange}
+                        disabled={cancelingPending}
+                        className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 transition-all disabled:opacity-50 shrink-0 cursor-pointer whitespace-nowrap"
                       >
-                        {applyingPromo ? (
+                        {cancelingPending ? (
                           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <XCircle className="w-3.5 h-3.5 text-amber-400" />
                         )}
-                        <span>Applica codice</span>
+                        <span>Annulla cambio programmato</span>
                       </button>
-                    </form>
-                  </div>
-                )}
-
-                {user.cancelAtPeriodEnd && !user.pendingPlan && (
-                  <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-100 leading-relaxed">
-                    Il rinnovo automatico è stato disattivato. Il tuo <strong>{formatSubscriptionPlanName(currentPlan)}</strong> resterà attivo fino al <strong>{endDateStr}</strong> e non verrà effettuato alcun altro addebito.
-                  </div>
-                )}
-
-                {user.pendingPlan && (
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-sky-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div className="space-y-1 text-xs">
-                      <p className="font-black text-sky-300 uppercase tracking-wider text-[10px]">
-                        Cambio Piano Programmato alla Scadenza (Nessun Addebito Anticipato)
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-slate-200">
-                        <span>
-                          Piano attuale: <strong className="text-white">{formatSubscriptionPlanName(currentPlan)}</strong>
-                        </span>
-                        <span>
-                          Scadenza piano attuale: <strong className="text-white">{endDateStr}</strong>
-                        </span>
-                        <span>
-                          Nuovo piano: <strong className="text-sky-300">{formatSubscriptionPlanName(user.pendingPlan)}</strong>
-                        </span>
-                        <span>
-                          Data attivazione nuovo piano: <strong className="text-emerald-300">{formatDateIt(user.pendingPlanStartsAt || user.subscriptionPeriodEnd)}</strong>
-                        </span>
-                        <span>
-                          Importo alla data di attivazione: <strong className="text-sky-300">{user.nextChargeAmountUncertain || typeof user.pendingPlanAmount !== 'number' ? 'Importo da verificare' : formatEuroCents(user.pendingPlanAmount)}</strong>
-                        </span>
-                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleCancelScheduledChange}
-                      disabled={cancelingPending}
-                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-all disabled:opacity-50 flex-shrink-0 cursor-pointer"
-                    >
-                      {cancelingPending ? (
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <XCircle className="w-3.5 h-3.5 text-amber-400" />
-                      )}
-                      <span>Annulla cambio programmato</span>
-                    </button>
-                  </div>
-                )}
-              </>
-            );
-          })()
-        ) : user.subscriptionStatus === 'past_due' ||
-          user.subscriptionStatus === 'incomplete' ||
-          user.subscriptionStatus === 'unpaid' ? (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start space-x-3.5">
-              <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
-                <AlertCircle className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-1 border border-amber-500/30">
-                  <span>Verifica Pagamento Richiesta</span>
+                  )}
+                </>
+              );
+            })()
+          ) : user.subscriptionStatus === 'past_due' ||
+            user.subscriptionStatus === 'incomplete' ||
+            user.subscriptionStatus === 'unpaid' ? (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="p-3 rounded-2xl bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+                  <AlertCircle className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-black text-white">
-                  Pagamento Non Riuscito ({user.subscriptionStatus})
-                </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  L&apos;ultimo addebito automatico non è andato a buon fine. Aggiorna il metodo di pagamento nella pagina Abbonamenti per ripristinare l&apos;accesso completo.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('pricing')}
-              className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <span>Vai agli Abbonamenti</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start space-x-3.5">
-              <div className="p-3 rounded-2xl bg-slate-800 text-slate-400 border border-slate-700 shrink-0">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-black uppercase tracking-wider mb-1 border border-slate-700">
-                  <span>Stato Abbonamento</span>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-amber-300">
+                    Verifica pagamento richiesta
+                  </p>
+                  <h3 className="text-lg font-black text-white">
+                    Pagamento non riuscito ({user.subscriptionStatus})
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+                    L&apos;ultimo addebito automatico non è andato a buon fine. Aggiorna il metodo di pagamento nella pagina Abbonamenti per ripristinare l&apos;accesso completo.
+                  </p>
                 </div>
-                <h3 className="text-lg font-black text-white">
-                  Nessun abbonamento attivo
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Scegli il tuo abbonamento Echora per sbloccare tutti gli esercizi di riscaldamento, il pitch detector e tutte le routine guidate.
-                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('pricing')}
+                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg inline-flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <span>Vai agli Abbonamenti</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('pricing')}
-              className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <Zap className="w-4 h-4 fill-slate-950" />
-              <span>Scegli il tuo abbonamento</span>
-            </button>
-          </div>
-        )}
+          ) : (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="p-3 rounded-2xl bg-slate-800/90 text-slate-400 border border-slate-700 shrink-0">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-slate-400">
+                    Piano non attivo
+                  </p>
+                  <h3 className="text-lg font-black text-white">
+                    Nessun abbonamento attivo
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl">
+                    Scegli il tuo abbonamento Echora per sbloccare tutti gli esercizi, attività e routine guidate!
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('pricing')}
+                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg inline-flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <Zap className="w-4 h-4 fill-slate-950" />
+                <span>Scegli il tuo abbonamento</span>
+              </button>
+            </div>
+          )}
 
-        {subscriptionNotice && (
-          <p className="text-xs text-emerald-400 font-medium pt-2 border-t border-slate-800">
-            {subscriptionNotice}
-          </p>
-        )}
+          {subscriptionNotice && (
+            <p className="text-xs text-emerald-400 font-medium pt-3 border-t border-slate-800/90">
+              {subscriptionNotice}
+            </p>
+          )}
 
-        {subscriptionError && (
-          <p className="text-xs text-red-400 font-medium pt-2 border-t border-slate-800">
-            {subscriptionError}
-          </p>
-        )}
+          {subscriptionError && (
+            <p className="text-xs text-red-400 font-medium pt-3 border-t border-slate-800/90">
+              {subscriptionError}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Section Header: Monitora i tuoi progressi */}

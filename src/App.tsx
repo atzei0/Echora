@@ -1,23 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, useTransition } from 'react';
 import { NoteNotation, PracticeSession, SavedRecording, VocalRangeProfile } from './types';
 import { Navbar } from './components/Navbar';
 import { StartHereView } from './components/StartHereView';
-import { VocalExercisePlayer } from './components/VocalExercisePlayer';
-import { VocalWorkoutView } from './components/VocalWorkoutView';
-import { VocalCooldownView } from './components/VocalCooldownView';
-import { PitchDetectorView } from './components/PitchDetectorView';
-import { VocalRangeTester } from './components/VocalRangeTester';
-import { ToolsView } from './components/ToolsView';
-import { PracticeHistory } from './components/PracticeHistory';
-import { AboutView } from './components/AboutView';
-import { SubscriptionsView } from './components/SubscriptionsView';
-import { UserProfileView } from './components/UserProfileView';
-import { Sparkles } from 'lucide-react';
+import echoraLogo from './assets/images/echora_logo_nav.webp';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { RoutineQueueProvider } from './context/RoutineQueueContext';
-import { AuthModal } from './components/AuthModal';
-import { SubscriptionModal } from './components/SubscriptionModal';
+import {
+  LazyVocalExercisePlayer,
+  LazyVocalWorkoutView,
+  LazyVocalCooldownView,
+  LazyPitchDetectorView,
+  LazyVocalRangeTester,
+  LazyToolsView,
+  LazyPracticeHistory,
+  LazyAboutView,
+  LazySubscriptionsView,
+  LazyUserProfileView,
+  LazyAuthModal,
+  LazySubscriptionModal,
+  prefetchTab,
+  prefetchAuthModal,
+  prefetchSubscriptionModal,
+} from './utils/lazyRoutes';
 
 interface HistoryEntry {
   tab: string;
@@ -68,10 +73,72 @@ function MainApp() {
     recordExerciseCompletion: handleExerciseComplete,
     saveRecording: handleSaveRecording,
     deleteRecording: handleDeleteRecording,
+    isAuthModalOpen,
     isSubscriptionModalOpen,
     closeSubscriptionModal,
     subscriptionModalMessage,
   } = useAuth();
+
+  const [minLogoElapsed, setMinLogoElapsed] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const splashTimerId = window.setTimeout(() => {
+      setMinLogoElapsed(true);
+    }, 800);
+    return () => {
+      window.clearTimeout(splashTimerId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthReady || typeof window === 'undefined') return;
+
+    const tabsToPrefetch = ['exercises', 'workout', 'cooldown', 'tools', 'pricing', 'profile', 'about'];
+    let cancelled = false;
+    let timerId: number | undefined;
+    let idleId: number | undefined;
+    const childTimers: number[] = [];
+
+    const schedulePrefetch = () => {
+      if (cancelled) return;
+      tabsToPrefetch.forEach((tab, index) => {
+        childTimers.push(
+          window.setTimeout(() => {
+            if (!cancelled) prefetchTab(tab);
+          }, index * 120)
+        );
+      });
+      childTimers.push(
+        window.setTimeout(() => {
+          if (!cancelled) prefetchSubscriptionModal();
+        }, tabsToPrefetch.length * 120)
+      );
+      if (!user) {
+        childTimers.push(
+          window.setTimeout(() => {
+            if (!cancelled) prefetchAuthModal();
+          }, (tabsToPrefetch.length + 1) * 120)
+        );
+      }
+    };
+
+    if (typeof (window as any).requestIdleCallback === 'function') {
+      idleId = (window as any).requestIdleCallback(schedulePrefetch, { timeout: 1500 });
+    } else {
+      timerId = window.setTimeout(schedulePrefetch, 800);
+    }
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      childTimers.forEach((id) => window.clearTimeout(id));
+      if (idleId !== undefined && typeof (window as any).cancelIdleCallback === 'function') {
+        (window as any).cancelIdleCallback(idleId);
+      }
+    };
+  }, [isAuthReady, user]);
+  const [, startTransition] = useTransition();
   const [checkoutReturnInfo, setCheckoutReturnInfo] = useState<CheckoutReturnInfo | null>(() =>
     parseStripeReturnFromLocation()
   );
@@ -105,14 +172,17 @@ function MainApp() {
           : undefined),
     };
 
-    setNavHistory((prev) => [...prev, currentEntry]);
-    if (subTool) {
-      setStartSubTool(subTool);
-    } else if (targetTab === 'tools') {
-      setStartSubTool('range');
-    }
-    setActiveTab(targetTab);
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    prefetchTab(targetTab);
+
+    startTransition(() => {
+      setNavHistory((prev) => [...prev, currentEntry]);
+      if (subTool) {
+        setStartSubTool(subTool);
+      } else if (targetTab === 'tools') {
+        setStartSubTool('range');
+      }
+      setActiveTab(targetTab);
+    });
 
     try {
       window.history.pushState({ tab: targetTab, subTool }, '', window.location.pathname);
@@ -122,18 +192,22 @@ function MainApp() {
   };
 
   const handleGoBack = () => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     if (navHistory.length > 1) {
       const updated = [...navHistory];
       const previous = updated.pop()!;
-      setNavHistory(updated);
-      if (previous.subTool) {
-        setStartSubTool(previous.subTool);
-      }
-      setActiveTab(previous.tab);
+      prefetchTab(previous.tab);
+      startTransition(() => {
+        setNavHistory(updated);
+        if (previous.subTool) {
+          setStartSubTool(previous.subTool);
+        }
+        setActiveTab(previous.tab);
+      });
     } else {
-      setActiveTab('start');
-      setStartSubTool('range');
+      startTransition(() => {
+        setActiveTab('start');
+        setStartSubTool('range');
+      });
     }
   };
 
@@ -162,8 +236,11 @@ function MainApp() {
     const handleHashChange = () => {
       const nextReturn = parseStripeReturnFromLocation();
       if (nextReturn) {
-        setCheckoutReturnInfo(nextReturn);
-        setActiveTab('pricing');
+        prefetchTab('pricing');
+        startTransition(() => {
+          setCheckoutReturnInfo(nextReturn);
+          setActiveTab('pricing');
+        });
         try {
           window.history.replaceState({ tab: 'pricing' }, '', window.location.pathname);
         } catch {}
@@ -172,10 +249,13 @@ function MainApp() {
 
     const handlePopState = (e: PopStateEvent) => {
       if (e.state && e.state.tab) {
-        setActiveTab(e.state.tab);
-        if (e.state.subTool) {
-          setStartSubTool(e.state.subTool);
-        }
+        prefetchTab(e.state.tab);
+        startTransition(() => {
+          setActiveTab(e.state.tab);
+          if (e.state.subTool) {
+            setStartSubTool(e.state.subTool);
+          }
+        });
       } else {
         handleGoBack();
       }
@@ -218,26 +298,43 @@ function MainApp() {
   );
   const streak = sessions.length > 0 ? Math.min(30, Math.max(1, sessions.length)) : 1;
 
-  if (!isAuthReady) {
+  if (!isAuthReady || !minLogoElapsed) {
     return (
       <div
-        className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center select-none"
+        className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 select-none"
         role="status"
         aria-live="polite"
         aria-busy="true"
+        aria-label="Echora"
         data-testid="auth-loading-gate"
       >
-        <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center mb-4">
-          <Sparkles className="w-6 h-6 text-sky-400 animate-spin" />
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-16 h-16 rounded-full overflow-hidden shadow-lg shadow-sky-500/20 border-2 border-sky-400/60 bg-slate-950 flex items-center justify-center">
+            <img
+              src={echoraLogo}
+              alt="Echora"
+              width={64}
+              height={64}
+              decoding="async"
+              className="w-full h-full object-cover scale-110"
+            />
+          </div>
+          <span
+            className="tracking-wide leading-none"
+            style={{
+              fontFamily: "'Amita', cursive, serif",
+              fontWeight: 'bold',
+              fontSize: '30px',
+              color: '#5cfeec',
+            }}
+          >
+            Echora
+          </span>
+          <div
+            className="mt-2 w-5 h-5 rounded-full border-2 border-slate-800 border-t-sky-400 animate-spin"
+            aria-hidden="true"
+          />
         </div>
-        <h2 className="text-lg sm:text-xl font-black text-white">
-          {language === 'en' ? 'Verifying your account...' : 'Verifica account in corso...'}
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-sm">
-          {language === 'en'
-            ? 'Checking Firebase identity and syncing your Echora session securely.'
-            : 'Controllo dell’identità Firebase e sincronizzazione sicura dei dati in corso.'}
-        </p>
       </div>
     );
   }
@@ -257,107 +354,117 @@ function MainApp() {
 
       {/* Main Tab Views */}
       <main className="flex-1">
-        {activeTab === 'start' && (
-          <StartHereView
-            notation={notation}
-            vocalProfile={vocalProfile}
-            onSaveProfile={handleSaveProfile}
-            onNavigate={handleNavigate}
-            activeSubTool={startSubTool}
-            onSubToolChange={(st) => setStartSubTool(st)}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div
+              className="min-h-[60vh] bg-slate-950"
+              aria-busy="true"
+              aria-label="Echora"
+            />
+          }
+        >
+          {activeTab === 'start' && (
+            <StartHereView
+              notation={notation}
+              vocalProfile={vocalProfile}
+              onSaveProfile={handleSaveProfile}
+              onNavigate={handleNavigate}
+              activeSubTool={startSubTool}
+              onSubToolChange={(st) => setStartSubTool(st)}
+            />
+          )}
 
-        {activeTab === 'exercises' && (
-          <VocalExercisePlayer
-            notation={notation}
-            vocalProfile={vocalProfile}
-            onExerciseComplete={handleExerciseComplete}
-            allowedCategories={['SOVT', 'Vocalizzi']}
-            title="Riscaldamento Vocale"
-            sectionBadge="Sezione Riscaldamento"
-            onNavigate={handleNavigate}
-            onGoBack={handleGoBack}
-            canGoBack={true}
-            backButtonLabel={backButtonLabel}
-          />
-        )}
+          {activeTab === 'exercises' && (
+            <LazyVocalExercisePlayer
+              notation={notation}
+              vocalProfile={vocalProfile}
+              onExerciseComplete={handleExerciseComplete}
+              allowedCategories={['SOVT', 'Vocalizzi']}
+              title="Riscaldamento Vocale"
+              sectionBadge="Sezione Riscaldamento"
+              onNavigate={handleNavigate}
+              onGoBack={handleGoBack}
+              canGoBack={true}
+              backButtonLabel={backButtonLabel}
+            />
+          )}
 
-        {activeTab === 'workout' && (
-          <VocalWorkoutView
-            notation={notation}
-            vocalProfile={vocalProfile}
-            onExerciseComplete={handleExerciseComplete}
-            onNavigate={handleNavigate}
-            onGoBack={handleGoBack}
-            canGoBack={true}
-            backButtonLabel={backButtonLabel}
-          />
-        )}
+          {activeTab === 'workout' && (
+            <LazyVocalWorkoutView
+              notation={notation}
+              vocalProfile={vocalProfile}
+              onExerciseComplete={handleExerciseComplete}
+              onNavigate={handleNavigate}
+              onGoBack={handleGoBack}
+              canGoBack={true}
+              backButtonLabel={backButtonLabel}
+            />
+          )}
 
-        {activeTab === 'cooldown' && (
-          <VocalCooldownView
-            notation={notation}
-            vocalProfile={vocalProfile}
-            onExerciseComplete={handleExerciseComplete}
-            onNavigate={handleNavigate}
-            onGoBack={handleGoBack}
-            canGoBack={true}
-            backButtonLabel={backButtonLabel}
-          />
-        )}
+          {activeTab === 'cooldown' && (
+            <LazyVocalCooldownView
+              notation={notation}
+              vocalProfile={vocalProfile}
+              onExerciseComplete={handleExerciseComplete}
+              onNavigate={handleNavigate}
+              onGoBack={handleGoBack}
+              canGoBack={true}
+              backButtonLabel={backButtonLabel}
+            />
+          )}
 
-        {activeTab === 'tools' && (
-          <ToolsView
-            notation={notation}
-            vocalProfile={vocalProfile}
-            onSaveProfile={handleSaveProfile}
-            onNavigate={handleNavigate}
-            initialSubTool={startSubTool}
-          />
-        )}
+          {activeTab === 'tools' && (
+            <LazyToolsView
+              notation={notation}
+              vocalProfile={vocalProfile}
+              onSaveProfile={handleSaveProfile}
+              onNavigate={handleNavigate}
+              initialSubTool={startSubTool}
+            />
+          )}
 
-        {activeTab === 'about' && (
-          <AboutView onNavigate={(tab) => handleNavigate(tab)} />
-        )}
+          {activeTab === 'about' && (
+            <LazyAboutView onNavigate={(tab) => handleNavigate(tab)} />
+          )}
 
-        {activeTab === 'pricing' && (
-          <SubscriptionsView
-            onNavigate={(tab) => handleNavigate(tab)}
-            checkoutReturnInfo={checkoutReturnInfo}
-            onClearCheckoutReturn={() => setCheckoutReturnInfo(null)}
-          />
-        )}
+          {activeTab === 'pricing' && (
+            <LazySubscriptionsView
+              onNavigate={(tab) => handleNavigate(tab)}
+              checkoutReturnInfo={checkoutReturnInfo}
+              onClearCheckoutReturn={() => setCheckoutReturnInfo(null)}
+            />
+          )}
 
-        {activeTab === 'profile' && (
-          <UserProfileView
-            vocalProfile={vocalProfile}
-            sessions={sessions}
-            recordings={recordings}
-            onNavigate={(tab, subTool, fromLabel) => handleNavigate(tab, subTool, fromLabel)}
-          />
-        )}
+          {activeTab === 'profile' && (
+            <LazyUserProfileView
+              vocalProfile={vocalProfile}
+              sessions={sessions}
+              recordings={recordings}
+              onNavigate={(tab, subTool, fromLabel) => handleNavigate(tab, subTool, fromLabel)}
+            />
+          )}
 
-        {activeTab === 'tuner' && <PitchDetectorView notation={notation} />}
+          {activeTab === 'tuner' && <LazyPitchDetectorView notation={notation} />}
 
-        {activeTab === 'range_test' && (
-          <VocalRangeTester
-            notation={notation}
-            vocalProfile={vocalProfile}
-            onSaveProfile={handleSaveProfile}
-          />
-        )}
+          {activeTab === 'range_test' && (
+            <LazyVocalRangeTester
+              notation={notation}
+              vocalProfile={vocalProfile}
+              onSaveProfile={handleSaveProfile}
+            />
+          )}
 
-        {activeTab === 'journal' && (
-          <PracticeHistory
-            sessions={sessions}
-            recordings={recordings}
-            onSaveRecording={handleSaveRecording}
-            onDeleteRecording={handleDeleteRecording}
-            streak={streak}
-            totalMinutes={totalMinutes}
-          />
-        )}
+          {activeTab === 'journal' && (
+            <LazyPracticeHistory
+              sessions={sessions}
+              recordings={recordings}
+              onSaveRecording={handleSaveRecording}
+              onDeleteRecording={handleDeleteRecording}
+              streak={streak}
+              totalMinutes={totalMinutes}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* Footer Banner */}
@@ -369,17 +476,30 @@ function MainApp() {
         </div>
       </footer>
 
-      <AuthModal onNavigateToProfile={() => setActiveTab('profile')} />
+      {isAuthModalOpen && (
+        <Suspense fallback={null}>
+          <LazyAuthModal
+            onNavigateToProfile={() => {
+              prefetchTab('profile');
+              startTransition(() => setActiveTab('profile'));
+            }}
+          />
+        </Suspense>
+      )}
 
-      <SubscriptionModal
-        isOpen={isSubscriptionModalOpen}
-        onClose={closeSubscriptionModal}
-        message={subscriptionModalMessage}
-        onNavigateToPricing={() => {
-          closeSubscriptionModal();
-          handleNavigate('pricing');
-        }}
-      />
+      {isSubscriptionModalOpen && (
+        <Suspense fallback={null}>
+          <LazySubscriptionModal
+            isOpen={isSubscriptionModalOpen}
+            onClose={closeSubscriptionModal}
+            message={subscriptionModalMessage}
+            onNavigateToPricing={() => {
+              closeSubscriptionModal();
+              handleNavigate('pricing');
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

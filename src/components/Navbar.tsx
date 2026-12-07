@@ -3,7 +3,8 @@ import { User, LogIn, LogOut, Home } from 'lucide-react';
 import { NoteNotation, VocalRangeProfile } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import echoraLogo from '../assets/images/echora_logo.jpeg';
+import echoraLogo from '../assets/images/echora_logo_nav.webp';
+import { prefetchAuthModal, prefetchTab } from '../utils/lazyRoutes';
 
 interface NavbarProps {
   activeTab: string;
@@ -41,6 +42,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <button
             onClick={() => setActiveTab('profile')}
+            onMouseEnter={() => prefetchTab('profile')}
+            onFocus={() => prefetchTab('profile')}
+            onTouchStart={() => prefetchTab('profile')}
             className="flex items-center gap-2 cursor-pointer font-extrabold text-xs"
             title="Apri Profilo"
           >
@@ -77,6 +81,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     return (
       <button
         onClick={() => openAuthModal('signup')}
+        onMouseEnter={prefetchAuthModal}
+        onFocus={prefetchAuthModal}
+        onTouchStart={prefetchAuthModal}
         className="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-[11px] sm:text-xs shadow-md shadow-sky-500/20 transition-all cursor-pointer shrink-0"
       >
         <User className="w-3.5 h-3.5" />
@@ -105,6 +112,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <img
                 src={echoraLogo}
                 alt="Echora Logo"
+                width={48}
+                height={48}
+                decoding="async"
                 className="w-full h-full object-cover scale-110"
                 referrerPolicy="no-referrer"
               />
@@ -145,6 +155,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
+                  onMouseEnter={() => prefetchTab(item.id)}
+                  onFocus={() => prefetchTab(item.id)}
+                  onTouchStart={() => prefetchTab(item.id)}
                   title={item.label}
                   className={`px-3.5 py-2 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center ${
                     isActive
@@ -187,6 +200,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
+                onMouseEnter={() => prefetchTab(item.id)}
+                onFocus={() => prefetchTab(item.id)}
+                onTouchStart={() => prefetchTab(item.id)}
                 title={item.label}
                 className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors shrink-0 flex items-center justify-center ${
                   isActive

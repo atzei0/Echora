@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Mail, Lock, User, LogIn, UserPlus, LogOut, CheckCircle2, KeyRound, ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Mail, Lock, User, LogIn, UserPlus, LogOut, CheckCircle2, KeyRound, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   INPUT_LIMITS,
@@ -26,6 +26,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onNavigateToProfile }) => 
     loginWithGoogle,
     resetPassword,
     logout,
+    isLoggingOut,
   } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -37,6 +38,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onNavigateToProfile }) => 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+
+  useEffect(() => {
+    if (!isAuthModalOpen) {
+      setPassword('');
+      setErrorMsg('');
+      setInfoMsg('');
+      setIsResetMode(false);
+    }
+  }, [isAuthModalOpen]);
+
+  useEffect(() => {
+    setPassword('');
+    setErrorMsg('');
+    setInfoMsg('');
+    setIsResetMode(false);
+  }, [user?.id]);
 
   if (!isAuthModalOpen) return null;
 
@@ -229,11 +246,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onNavigateToProfile }) => 
             </div>
 
             <button
-              onClick={logout}
-              className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-red-950/80 hover:text-red-300 border border-slate-700 hover:border-red-500/40 text-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+              type="button"
+              disabled={isLoggingOut || isLoading}
+              onClick={() => {
+                if (!isLoggingOut) {
+                  void logout();
+                }
+              }}
+              className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-red-950/80 hover:text-red-300 border border-slate-700 hover:border-red-500/40 text-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <LogOut className="w-4 h-4" />
-              <span>Disconnettiti</span>
+              {isLoggingOut ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>Disconnessione in corso...</span>
+                </>
+              ) : (
+                <>
+                  <LogOut className="w-4 h-4" />
+                  <span>Disconnettiti</span>
+                </>
+              )}
             </button>
           </div>
         ) : isResetMode ? (

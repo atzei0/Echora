@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { ScalePatternId, ExerciseCategory } from '../types';
+import { useAuth } from './AuthContext';
 
 export interface RoutineQueueItem {
   id?: string;
@@ -17,6 +18,7 @@ export interface RoutineQueueItem {
 }
 
 export interface RoutineQueueState {
+  ownerUid?: string | null;
   routineName: string;
   routineLevel: string;
   steps: RoutineQueueItem[];
@@ -38,6 +40,10 @@ interface RoutineQueueContextType {
 const RoutineQueueContext = createContext<RoutineQueueContextType | undefined>(undefined);
 
 export const RoutineQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isAuthReady, isLoggingOut } = useAuth();
+  const prevAuthUidRef = useRef<string | null>(null);
+  const hasSeenAuthReadyRef = useRef<boolean>(false);
+
   const [activeRoutineQueue, setActiveRoutineQueue] = useState<RoutineQueueState | null>(() => {
     try {
       const saved = sessionStorage.getItem('echora_active_routine_queue');
@@ -59,6 +65,42 @@ export const RoutineQueueProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [activeRoutineQueue]);
 
+  useEffect(() => {
+    if (isLoggingOut) {
+      setActiveRoutineQueue(null);
+      try {
+        sessionStorage.removeItem('echora_active_routine_queue');
+      } catch {}
+      prevAuthUidRef.current = null;
+      return;
+    }
+
+    if (!isAuthReady) return;
+
+    const currentUid = user?.id || null;
+    if (!hasSeenAuthReadyRef.current) {
+      hasSeenAuthReadyRef.current = true;
+      prevAuthUidRef.current = currentUid;
+      if (activeRoutineQueue?.ownerUid && activeRoutineQueue.ownerUid !== currentUid) {
+        setActiveRoutineQueue(null);
+        try {
+          sessionStorage.removeItem('echora_active_routine_queue');
+        } catch {}
+      }
+      return;
+    }
+
+    if (prevAuthUidRef.current !== currentUid) {
+      prevAuthUidRef.current = currentUid;
+      if (activeRoutineQueue) {
+        setActiveRoutineQueue(null);
+        try {
+          sessionStorage.removeItem('echora_active_routine_queue');
+        } catch {}
+      }
+    }
+  }, [isAuthReady, isLoggingOut, user?.id]);
+
   const startRoutineQueue = (
     routineName: string,
     routineLevel: string,
@@ -66,6 +108,7 @@ export const RoutineQueueProvider: React.FC<{ children: React.ReactNode }> = ({ 
     startIndex = 0
   ) => {
     setActiveRoutineQueue({
+      ownerUid: user?.id || null,
       routineName,
       routineLevel,
       steps,

@@ -37,6 +37,39 @@ export const formatDateIt = (iso?: string | null): string => {
   });
 };
 
+export const formatDateShortIt = (iso?: string | null): string => {
+  if (!iso) return 'Non disponibile';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Non disponibile';
+  const parts = new Intl.DateTimeFormat('it-IT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+    timeZone: 'Europe/Rome',
+  }).formatToParts(d);
+  const day = parts.find((p) => p.type === 'day')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  const year = parts.find((p) => p.type === 'year')?.value;
+  if (!day || !month || !year) return formatDateIt(iso);
+  return `${day}.${month}.${year}`;
+};
+
+export const formatShortPlanLabel = (plan?: string | null): string => {
+  if (plan === 'monthly') return 'piano mensile';
+  if (plan === 'annual') return 'piano annuale';
+  if (plan === 'quarterly') return 'piano trimestrale';
+  if (plan === 'trial') return 'piano di prova';
+  return 'piano attuale';
+};
+
+export const formatCompactEuroCents = (cents?: number | null): string => {
+  if (typeof cents !== 'number' || Number.isNaN(cents)) return '—';
+  if (cents % 100 === 0) {
+    return `${Math.round(cents / 100)} €`;
+  }
+  return formatEuroCents(cents);
+};
+
 interface PlanSwitchConfirmModalProps {
   isOpen: boolean;
   currentPlan?: string | null;
@@ -341,7 +374,7 @@ export const CancelRenewalConfirmModal: React.FC<CancelRenewalConfirmModalProps>
             • Alla data del <strong className="text-white tabular-nums">{endDateStr}</strong> l&apos;abbonamento terminerà automaticamente.
           </p>
           <p>
-            • <strong className="text-emerald-300">Nessun altro addebito verrà effettuato</strong> su Stripe.
+            • <strong className="text-emerald-300">Nessun altro addebito verrà effettuato.</strong>
           </p>
         </div>
 

@@ -923,14 +923,15 @@ async function lookupActiveStripePromotionCode(
     couponId = couponObj.id || null;
   } else if (typeof rawCoupon === "string") {
     couponId = rawCoupon;
-    if (typeof stripe.coupons?.retrieve === "function") {
-      try {
-        const retrieved = await stripe.coupons.retrieve(couponId);
-        if (retrieved && !(retrieved as any).deleted) {
-          couponObj = retrieved;
-        }
-      } catch {}
-    }
+  }
+
+  if (couponId && typeof stripe.coupons?.retrieve === "function" && (!couponObj || !(couponObj as any).applies_to)) {
+    try {
+      const retrieved = await stripe.coupons.retrieve(couponId);
+      if (retrieved && !(retrieved as any).deleted) {
+        couponObj = retrieved;
+      }
+    } catch {}
   }
 
   if (couponObj && couponObj.valid === false) {
@@ -1305,6 +1306,517 @@ async function detectSingleUsePromoInCheckout(
   }
 
   return { used: false, promoCodeId: null, couponId: null };
+}
+
+function formatEuroFromCents(cents: number): string {
+  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+}
+
+async function getSubscriptionItemPrices(
+  stripe: Stripe,
+  subscription: Stripe.Subscription
+): Promise<Stripe.Price[]> {
+  const items = Array.isArray(subscription.items?.data) ? subscription.items.data : [];
+  const prices: Stripe.Price[] = [];
+  for (const item of items) {
+    const rawPrice = item?.price;
+    if (!rawPrice) continue;
+    if (typeof rawPrice === "object") {
+      prices.push(rawPrice as Stripe.Price);
+    } else if (typeof rawPrice === "string" && typeof stripe.prices?.retrieve === "function") {
+      try {
+        const retrieved = await stripe.prices.retrieve(rawPrice);
+        if (retrieved && !(retrieved as any).deleted) {
+          prices.push(retrieved);
+        }
+      } catch {}
+    }
+  }
+  return prices;
+}
+
+async function verifyCouponEligibilityForMonthlyPrice(
+  stripe: Stripe,
+  promoLookup: {
+    promoCode: Stripe.PromotionCode;
+    coupon: Stripe.Coupon | null;
+    couponId: string | null;
+  },
+  monthlyPriceId: string,
+  existingPriceObj?: Stripe.Price | null,
+  customerId?: string | null
+): Promise<{
+  ok: boolean;
+  monthlyProductId?: string | null;
+  statusCode?: number;
+  errorCode?: string;
+  error?: string;
+}> {
+  const { promoCode, coupon } = promoLookup;
+
+  if (!promoCode || promoCode.active === false) {
+    return {
+      ok: false,
+      statusCode: 400,
+      errorCode: "PROMO_INVALID_OR_INACTIVE",
+      error: "Il codice promozionale LAPTGLUTENFREE non è valido o non è attivo su Stripe.",
+    };
+  }
+
+  if (!coupon || coupon.valid === false) {
+    return {
+      ok: false,
+      statusCode: 400,
+      errorCode: "PROMO_INVALID_OR_INACTIVE",
+      error: "Il coupon associato al codice promozionale LAPTGLUTENFREE non è più valido su Stripe.",
+    };
+  }
+
+  const restrictedPromoCustomer =
+    typeof promoCode.customer === "string"
+      ? promoCode.customer
+      : promoCode.customer?.id || null;
+  if (restrictedPromoCustomer && customerId && restrictedPromoCustomer !== customerId) {
+    return {
+      ok: false,
+      statusCode: 400,
+      errorCode: "PROMO_COUPON_INCOMPATIBLE",
+      error: "Il codice promozionale non è utilizzabile su questo account cliente Stripe.",
+    };
+  }
+
+  if (
+    typeof promoCode.max_redemptions === "number" &&
+    promoCode.times_redeemed >= promoCode.max_redemptions
+  ) {
+    return {
+      ok: false,
+      statusCode: 400,
+      errorCode: "PROMO_INVALID_OR_INACTIVE",
+      error: "Il codice promozionale ha raggiunto il limite massimo di utilizzi su Stripe.",
+    };
+  }
+
+  if (
+    typeof coupon.max_redemptions === "number" &&
+    coupon.times_redeemed >= coupon.max_redemptions
+  ) {
+    return {
+      ok: false,
+      statusCode: 400,
+      errorCode: "PROMO_INVALID_OR_INACTIVE",
+      error: "Il coupon promozionale ha raggiunto il limite massimo di riscatti su Stripe.",
+    };
+  }
+
+  if (
+    typeof promoCode.restrictions?.minimum_amount === "number" &&
+    promoCode.restrictions.minimum_amount > PLAN_CONFIG.monthly.amount &&
+    (!promoCode.restrictions.minimum_amount_currency ||
+      promoCode.restrictions.minimum_amount_currency.toLowerCase() === "eur")
+  ) {
+    return {
+      ok: false,
+      statusCode: 422,
+      errorCode: "PROMO_COUPON_INCOMPATIBLE",
+      error: "Il codice promozionale richiede un importo minimo superiore al piano mensile (5,00 €).",
+    };
+  }
+
+  let monthlyPriceObj: Stripe.Price | null =
+    existingPriceObj && existingPriceObj.id === monthlyPriceId ? existingPriceObj : null;
+  if (!monthlyPriceObj && typeof stripe.prices?.retrieve === "function") {
+    try {
+      const retrievedPrice = await stripe.prices.retrieve(monthlyPriceId);
+      if (retrievedPrice && !(retrievedPrice as any).deleted) {
+        monthlyPriceObj = retrievedPrice;
+      }
+    } catch {}
+  }
+
+  const monthlyProductId = monthlyPriceObj
+    ? typeof monthlyPriceObj.product === "string"
+      ? monthlyPriceObj.product
+      : monthlyPriceObj.product?.id || null
+    : null;
+
+  const eligibleProducts = Array.isArray((coupon as any).applies_to?.products)
+    ? ((coupon as any).applies_to.products as string[])
+    : [];
+
+  if (eligibleProducts.length > 0 && monthlyProductId && !eligibleProducts.includes(monthlyProductId)) {
+    return {
+      ok: false,
+      statusCode: 422,
+      errorCode: "PROMO_COUPON_PRODUCT_MISMATCH",
+      error:
+        "Il coupon Stripe associato a LAPTGLUTENFREE non è abilitato per il prodotto del piano mensile configurato e non può applicare lo sconto.",
+    };
+  }
+
+  const expectedCurrency = (monthlyPriceObj?.currency || "eur").toLowerCase();
+  if (coupon.currency && coupon.currency.toLowerCase() !== expectedCurrency) {
+    return {
+      ok: false,
+      statusCode: 422,
+      errorCode: "PROMO_DISCOUNT_MISMATCH",
+      error: "La valuta del coupon Stripe non corrisponde alla valuta EUR del piano mensile.",
+    };
+  }
+
+  const discountedCents = applyCouponToCents(PLAN_CONFIG.monthly.amount, coupon);
+  if (discountedCents !== 0) {
+    return {
+      ok: false,
+      statusCode: 422,
+      errorCode: "PROMO_DISCOUNT_MISMATCH",
+      error:
+        "Il coupon Stripe associato a LAPTGLUTENFREE non corrisponde allo sconto previsto di 5,00 € sul piano mensile.",
+    };
+  }
+
+  return { ok: true, monthlyProductId };
+}
+
+async function verifyStripeInvoicePreviewDiscount(
+  stripe: Stripe,
+  params: {
+    customerId: string;
+    subscriptionId: string;
+    overrideDiscounts?: Stripe.InvoiceCreatePreviewParams.Discount[];
+    promoCodeId: string | null;
+    couponId: string | null;
+    expectedMinDiscountCents: number;
+    requireSingleUseExact: boolean;
+  }
+): Promise<{
+  ok: boolean;
+  errorCode?: string;
+  error?: string;
+  subtotalCents: number | null;
+  totalCents: number | null;
+  amountDueCents: number | null;
+  matchedDiscountCents: number;
+  totalDiscountCents: number;
+}> {
+  if (typeof (stripe.invoices as any)?.createPreview !== "function") {
+    return {
+      ok: false,
+      errorCode: "PROMO_PREVIEW_UNAVAILABLE",
+      error: "Impossibile verificare l'anteprima della prossima fattura su Stripe.",
+      subtotalCents: null,
+      totalCents: null,
+      amountDueCents: null,
+      matchedDiscountCents: 0,
+      totalDiscountCents: 0,
+    };
+  }
+
+  let preview: Stripe.Invoice;
+  try {
+    preview = await stripe.invoices.createPreview({
+      customer: params.customerId,
+      subscription: params.subscriptionId,
+      ...(params.overrideDiscounts ? { discounts: params.overrideDiscounts } : {}),
+      expand: [
+        "discounts",
+        "total_discount_amounts.discount",
+        "lines.data.discounts",
+        "lines.data.discount_amounts.discount",
+      ],
+    });
+  } catch (previewErr: any) {
+    return {
+      ok: false,
+      errorCode: "PROMO_DISCOUNT_NOT_APPLIED",
+      error:
+        previewErr?.message ||
+        "Stripe non ha consentito di verificare o applicare lo sconto sulla prossima fattura.",
+      subtotalCents: null,
+      totalCents: null,
+      amountDueCents: null,
+      matchedDiscountCents: 0,
+      totalDiscountCents: 0,
+    };
+  }
+
+  const discountById = new Map<string, any>();
+  const registerDiscount = (raw: any) => {
+    if (raw && typeof raw === "object" && typeof raw.id === "string") {
+      discountById.set(raw.id, raw);
+    }
+  };
+
+  for (const d of Array.isArray((preview as any).discounts) ? (preview as any).discounts : []) {
+    registerDiscount(d);
+  }
+  for (const tda of Array.isArray(preview.total_discount_amounts)
+    ? preview.total_discount_amounts
+    : []) {
+    registerDiscount(tda?.discount);
+  }
+  const lineItems = Array.isArray(preview.lines?.data) ? preview.lines.data : [];
+  for (const line of lineItems) {
+    for (const d of Array.isArray(line?.discounts) ? line.discounts : []) {
+      registerDiscount(d);
+    }
+    for (const da of Array.isArray(line?.discount_amounts) ? line.discount_amounts : []) {
+      registerDiscount(da?.discount);
+    }
+  }
+
+  const matchesTargetDiscount = (rawDiscount: any): boolean => {
+    const dObj =
+      typeof rawDiscount === "string"
+        ? discountById.get(rawDiscount)
+        : rawDiscount && typeof rawDiscount === "object"
+          ? rawDiscount
+          : null;
+    if (!dObj) return false;
+    const dPromoRef = dObj.promotion_code;
+    const dPromoId =
+      typeof dPromoRef === "string" ? dPromoRef : dPromoRef?.id || null;
+    if (params.promoCodeId && dPromoId === params.promoCodeId) {
+      return true;
+    }
+    const dCouponRef = dObj.source?.coupon ?? dObj.coupon;
+    const dCouponId =
+      typeof dCouponRef === "string" ? dCouponRef : dCouponRef?.id || null;
+    if (params.couponId && dCouponId === params.couponId) {
+      return true;
+    }
+    return false;
+  };
+
+  const totalDiscountEntries = Array.isArray(preview.total_discount_amounts)
+    ? preview.total_discount_amounts
+    : [];
+
+  let totalDiscountCents = 0;
+  let matchedDiscountCents = 0;
+  let targetDiscountSeenOnPreview = false;
+
+  for (const entry of totalDiscountEntries) {
+    const amt = typeof entry?.amount === "number" ? entry.amount : 0;
+    totalDiscountCents += amt;
+    if (matchesTargetDiscount(entry?.discount)) {
+      targetDiscountSeenOnPreview = true;
+      matchedDiscountCents += amt;
+    }
+  }
+
+  for (const d of Array.isArray((preview as any).discounts) ? (preview as any).discounts : []) {
+    if (matchesTargetDiscount(d)) {
+      targetDiscountSeenOnPreview = true;
+    }
+  }
+
+  let matchedLineDiscountCents = 0;
+  let hasDiscountableLine = false;
+  for (const line of lineItems) {
+    if (line?.discountable !== false) {
+      hasDiscountableLine = true;
+    }
+    for (const da of Array.isArray(line?.discount_amounts) ? line.discount_amounts : []) {
+      if (matchesTargetDiscount(da?.discount) && typeof da?.amount === "number") {
+        matchedLineDiscountCents += da.amount;
+      }
+    }
+  }
+
+  const effectiveMatchedCents =
+    matchedDiscountCents > 0
+      ? matchedDiscountCents
+      : matchedLineDiscountCents > 0
+        ? matchedLineDiscountCents
+        : totalDiscountEntries.length === 1 &&
+            totalDiscountCents > 0 &&
+            targetDiscountSeenOnPreview
+          ? totalDiscountCents
+          : 0;
+
+  const subtotalCents = typeof preview.subtotal === "number" ? preview.subtotal : 0;
+  const totalCents = typeof preview.total === "number" ? preview.total : preview.amount_due;
+  const amountDueCents = typeof preview.amount_due === "number" ? preview.amount_due : totalCents;
+
+  if (params.requireSingleUseExact) {
+    if (subtotalCents < params.expectedMinDiscountCents || (lineItems.length > 0 && !hasDiscountableLine)) {
+      return {
+        ok: false,
+        errorCode: "PROMO_DISCOUNT_NOT_APPLIED",
+        error:
+          "La prossima fattura non presenta un importo mensile idoneo allo sconto di 5,00 €.",
+        subtotalCents,
+        totalCents,
+        amountDueCents,
+        matchedDiscountCents: effectiveMatchedCents,
+        totalDiscountCents,
+      };
+    }
+
+    if (effectiveMatchedCents < params.expectedMinDiscountCents || amountDueCents !== 0 || totalCents !== 0) {
+      return {
+        ok: false,
+        errorCode: "PROMO_DISCOUNT_NOT_APPLIED",
+        error: targetDiscountSeenOnPreview
+          ? `Stripe ha collegato il coupon ma ha calcolato uno sconto effettivo di ${formatEuroFromCents(effectiveMatchedCents)} (importo previsto da pagare: ${formatEuroFromCents(amountDueCents)} invece di 0,00 €). Nessun riscatto è stato registrato.`
+          : `Stripe non ha applicato lo sconto di 5,00 € sulla prossima fattura (importo previsto: ${formatEuroFromCents(amountDueCents)}). Nessun riscatto è stato registrato.`,
+        subtotalCents,
+        totalCents,
+        amountDueCents,
+        matchedDiscountCents: effectiveMatchedCents,
+        totalDiscountCents,
+      };
+    }
+  } else if (totalDiscountCents <= 0) {
+    return {
+      ok: false,
+      errorCode: "PROMO_DISCOUNT_NOT_APPLIED",
+      error: `Il codice promozionale non ha prodotto alcuno sconto sulla prossima fattura (totale previsto: ${formatEuroFromCents(amountDueCents)}).`,
+      subtotalCents,
+      totalCents,
+      amountDueCents,
+      matchedDiscountCents: effectiveMatchedCents,
+      totalDiscountCents,
+    };
+  }
+
+  return {
+    ok: true,
+    subtotalCents,
+    totalCents,
+    amountDueCents,
+    matchedDiscountCents: effectiveMatchedCents,
+    totalDiscountCents,
+  };
+}
+
+async function verifySingleUsePromoAppliedInCheckout(
+  stripe: Stripe,
+  session: Stripe.Checkout.Session,
+  expandedSub?: Stripe.Subscription | null
+): Promise<{
+  used: boolean;
+  isMonthly: boolean;
+  discountVerified: boolean;
+  promoCodeId: string | null;
+  couponId: string | null;
+}> {
+  const promoDetected = await detectSingleUsePromoInCheckout(stripe, session, expandedSub);
+  if (!promoDetected.used) {
+    return {
+      used: false,
+      isMonthly: false,
+      discountVerified: false,
+      promoCodeId: null,
+      couponId: null,
+    };
+  }
+
+  let isMonthly = false;
+  if (expandedSub) {
+    const itemPrices = await getSubscriptionItemPrices(stripe, expandedSub);
+    const singleItemPriceId = itemPrices.length === 1 ? itemPrices[0].id : "";
+    const annualPriceId: string = PLAN_CONFIG.annual.priceId;
+    isMonthly =
+      itemPrices.length === 1 &&
+      singleItemPriceId === PLAN_CONFIG.monthly.priceId &&
+      singleItemPriceId !== annualPriceId &&
+      itemPrices[0].recurring?.interval === "month" &&
+      (itemPrices[0].recurring?.interval_count ?? 1) === 1;
+  } else {
+    isMonthly =
+      session.metadata?.plan === "monthly" &&
+      (!session.metadata?.priceId || session.metadata.priceId === PLAN_CONFIG.monthly.priceId);
+  }
+
+  if (!isMonthly) {
+    return {
+      used: true,
+      isMonthly: false,
+      discountVerified: false,
+      promoCodeId: promoDetected.promoCodeId,
+      couponId: promoDetected.couponId,
+    };
+  }
+
+  let verifiedDiscountCents = 0;
+  const breakdownDiscounts = Array.isArray((session as any).total_details?.breakdown?.discounts)
+    ? (session as any).total_details.breakdown.discounts
+    : [];
+
+  for (const entry of breakdownDiscounts) {
+    const amt = typeof entry?.amount === "number" ? entry.amount : 0;
+    const dObj = entry?.discount && typeof entry.discount === "object" ? entry.discount : entry;
+    const pRef = dObj?.promotion_code ?? entry?.promotion_code;
+    const pId = typeof pRef === "string" ? pRef : pRef?.id || null;
+    const cRef = dObj?.source?.coupon ?? dObj?.coupon ?? entry?.coupon;
+    const cId = typeof cRef === "string" ? cRef : cRef?.id || null;
+
+    if (
+      (promoDetected.promoCodeId && pId === promoDetected.promoCodeId) ||
+      (promoDetected.couponId && cId === promoDetected.couponId) ||
+      (typeof pRef === "object" && normalizePromoCodeInput(pRef?.code) === SINGLE_USE_PROMO_CODE)
+    ) {
+      verifiedDiscountCents += amt;
+    }
+  }
+
+  const sessionAmountDiscount =
+    typeof session.total_details?.amount_discount === "number"
+      ? session.total_details.amount_discount
+      : 0;
+  if (verifiedDiscountCents === 0 && sessionAmountDiscount >= PLAN_CONFIG.monthly.amount) {
+    verifiedDiscountCents = sessionAmountDiscount;
+  }
+
+  if (
+    verifiedDiscountCents < PLAN_CONFIG.monthly.amount &&
+    expandedSub?.latest_invoice &&
+    typeof stripe.invoices?.retrieve === "function"
+  ) {
+    try {
+      const invId =
+        typeof expandedSub.latest_invoice === "string"
+          ? expandedSub.latest_invoice
+          : expandedSub.latest_invoice.id;
+      if (invId) {
+        const inv = await stripe.invoices.retrieve(invId, {
+          expand: ["total_discount_amounts.discount"],
+        });
+        for (const tda of Array.isArray(inv.total_discount_amounts)
+          ? inv.total_discount_amounts
+          : []) {
+          const dObj = tda?.discount && typeof tda.discount === "object" ? tda.discount : null;
+          const pRef = (dObj as any)?.promotion_code;
+          const pId = typeof pRef === "string" ? pRef : pRef?.id || null;
+          const cRef = (dObj as any)?.source?.coupon ?? (dObj as any)?.coupon;
+          const cId = typeof cRef === "string" ? cRef : cRef?.id || null;
+          if (
+            (promoDetected.promoCodeId && pId === promoDetected.promoCodeId) ||
+            (promoDetected.couponId && cId === promoDetected.couponId)
+          ) {
+            verifiedDiscountCents += typeof tda.amount === "number" ? tda.amount : 0;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  const discountVerified =
+    verifiedDiscountCents >= PLAN_CONFIG.monthly.amount ||
+    (typeof session.amount_subtotal === "number" &&
+      session.amount_subtotal >= PLAN_CONFIG.monthly.amount &&
+      session.amount_total === 0 &&
+      sessionAmountDiscount >= PLAN_CONFIG.monthly.amount);
+
+  return {
+    used: true,
+    isMonthly: true,
+    discountVerified,
+    promoCodeId: promoDetected.promoCodeId,
+    couponId: promoDetected.couponId,
+  };
 }
 
 async function checkStripeCustomerOwnership(
@@ -1935,7 +2447,7 @@ async function evaluateSchedulePhaseDiscounts(
   subscription: Stripe.Subscription,
   rawPhaseDiscounts: any[],
   targetStartTs: number,
-  options: { onceConsumed: boolean; targetPlan?: string }
+  options: { onceConsumed: boolean; targetPlan?: string; excludeCouponIds?: Set<string> }
 ): Promise<{
   phaseDiscounts: Stripe.SubscriptionScheduleUpdateParams.Phase.Discount[];
   activeCoupons: Stripe.Coupon[];
@@ -1953,14 +2465,25 @@ async function evaluateSchedulePhaseDiscounts(
       continue;
     }
 
-    // LAPTGLUTENFREE (and monthly-restricted promos) must never carry over to annual phase
-    if (options.targetPlan === "annual" && info.promoCodeId && typeof stripe.promotionCodes?.retrieve === "function") {
-      try {
-        const promoObj = await stripe.promotionCodes.retrieve(info.promoCodeId);
-        if (normalizePromoCodeInput(promoObj?.code) === SINGLE_USE_PROMO_CODE) {
+    // LAPTGLUTENFREE (and single-use / monthly-restricted promos) must never carry over to annual phase
+    if (options.targetPlan === "annual") {
+      if (info.coupon?.duration === "once") {
+        continue;
+      }
+      if (info.couponId && options.excludeCouponIds?.has(info.couponId)) {
+        continue;
+      }
+      if (info.promoCodeId && typeof stripe.promotionCodes?.retrieve === "function") {
+        try {
+          const promoObj = await stripe.promotionCodes.retrieve(info.promoCodeId);
+          if (normalizePromoCodeInput(promoObj?.code) === SINGLE_USE_PROMO_CODE) {
+            continue;
+          }
+        } catch {
+          uncertain = true;
           continue;
         }
-      } catch {}
+      }
     }
 
     const decision = isDiscountActiveForPhaseAt(info, targetStartTs, options);
@@ -2287,6 +2810,21 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
        ===================================================== */
 
     const selectedConfig = PLAN_CONFIG[plan];
+    const selectedPriceId: string = selectedConfig.priceId;
+    const annualPriceId: string = PLAN_CONFIG.annual.priceId;
+    const isMonthlyCheckout =
+      plan === "monthly" &&
+      selectedPriceId === PLAN_CONFIG.monthly.priceId &&
+      selectedPriceId !== annualPriceId;
+
+    if (normalizedPromoCode === SINGLE_USE_PROMO_CODE && !isMonthlyCheckout) {
+      return res.status(400).json({
+        errorCode: "PROMO_PLAN_NOT_ELIGIBLE",
+        error:
+          "Il codice promozionale LAPTGLUTENFREE è valido esclusivamente per l'Abbonamento Echora — Mensile e non è applicabile al piano annuale.",
+      });
+    }
+
     const verifiedCustomerId = await getVerifiedStripeCustomerForUser(
       stripe,
       userId,
@@ -2296,7 +2834,8 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
     let promoReservation: { ownerId: string; docId: string } | null = null;
     let resolvedPromoId: string | null = null;
     let resolvedCouponId: string | null = null;
-    let allowPromotionCodes: boolean = true;
+    // Annual Checkout must NEVER accept promotion codes (including direct entry on Stripe Checkout)
+    let allowPromotionCodes: boolean = isMonthlyCheckout;
 
     if (normalizedPromoCode === SINGLE_USE_PROMO_CODE) {
       const promoLookup = await lookupActiveStripePromotionCode(stripe, SINGLE_USE_PROMO_CODE);
@@ -2304,6 +2843,19 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
         return res.status(400).json({
           errorCode: "PROMO_INVALID_OR_INACTIVE",
           error: "Il codice promozionale LAPTGLUTENFREE non è disponibile o non è attivo su Stripe.",
+        });
+      }
+      const eligibility = await verifyCouponEligibilityForMonthlyPrice(
+        stripe,
+        promoLookup,
+        PLAN_CONFIG.monthly.priceId,
+        undefined,
+        verifiedCustomerId
+      );
+      if (!eligibility.ok) {
+        return res.status(eligibility.statusCode ?? 422).json({
+          errorCode: eligibility.errorCode,
+          error: eligibility.error,
         });
       }
       resolvedPromoId = promoLookup.promoCode.id;
@@ -2314,6 +2866,12 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
         "checkout"
       );
     } else if (trimmedPromoCode) {
+      if (!isMonthlyCheckout) {
+        return res.status(400).json({
+          errorCode: "PROMO_PLAN_NOT_ELIGIBLE",
+          error: "I codici promozionali non sono applicabili al piano annuale.",
+        });
+      }
       const otherPromoLookup = await lookupActiveStripePromotionCode(stripe, trimmedPromoCode);
       if (!otherPromoLookup) {
         return res.status(400).json({
@@ -2323,7 +2881,7 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
       }
       resolvedPromoId = otherPromoLookup.promoCode.id;
       resolvedCouponId = otherPromoLookup.couponId;
-    } else if (plan === "monthly") {
+    } else if (isMonthlyCheckout) {
       // Impedisce a chi ha già riscattato (o sta prenotando) LAPTGLUTENFREE di inserirlo manualmente nel form Stripe
       const laptState = await getPromoRedemptionState(SINGLE_USE_PROMO_CODE, userId);
       if (
@@ -2350,14 +2908,15 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
 
       mode: "subscription",
 
-      ...(resolvedPromoId
+      ...(resolvedPromoId && isMonthlyCheckout
         ? { discounts: [{ promotion_code: resolvedPromoId }] }
-        : { allow_promotion_codes: allowPromotionCodes }),
+        : { allow_promotion_codes: isMonthlyCheckout ? allowPromotionCodes : false }),
 
       subscription_data: {
         metadata: {
           userId,
           plan,
+          priceId: selectedConfig.priceId,
         },
       },
 
@@ -2370,7 +2929,8 @@ app.post("/api/create-checkout-session", verifySameOriginOnApi, apiSensitiveLimi
       metadata: {
         userId,
         plan,
-        ...(normalizedPromoCode === SINGLE_USE_PROMO_CODE && promoReservation
+        priceId: selectedConfig.priceId,
+        ...(isMonthlyCheckout && normalizedPromoCode === SINGLE_USE_PROMO_CODE && promoReservation
           ? {
               promoCode: SINGLE_USE_PROMO_CODE,
               promoReservationOwnerId: promoReservation.ownerId,
@@ -2481,6 +3041,7 @@ app.post(
       });
     }
     const normalizedCode = trimmedCode.toUpperCase();
+    const isSingleUseMonthlyCode = normalizedCode === SINGLE_USE_PROMO_CODE;
 
     const stripe = getStripe();
     if (!stripe) {
@@ -2505,7 +3066,8 @@ app.post(
       const customerId =
         typeof liveSub.customer === "string" ? liveSub.customer : liveSub.customer?.id;
       if (
-        (currentData?.stripeCustomerId && customerId && currentData.stripeCustomerId !== customerId) ||
+        !customerId ||
+        (currentData?.stripeCustomerId && currentData.stripeCustomerId !== customerId) ||
         (liveSub.metadata?.userId && liveSub.metadata.userId !== userId)
       ) {
         return res.status(403).json({
@@ -2514,14 +3076,23 @@ app.post(
         });
       }
 
-      const currentPlan = derivePlanFromSubscription(liveSub) || currentData?.subscriptionPlan;
-      if (currentPlan !== "monthly") {
+      // Verifica reale del Price ID effettivo della subscription su Stripe (mai solo dal nome piano)
+      const itemPrices = await getSubscriptionItemPrices(stripe, liveSub);
+      const activePrice = itemPrices.length === 1 ? itemPrices[0] : null;
+      const isMonthlyInterval =
+        Boolean(activePrice) &&
+        activePrice!.id !== PLAN_CONFIG.annual.priceId &&
+        activePrice!.recurring?.interval === "month" &&
+        (activePrice!.recurring?.interval_count ?? 1) === 1;
+      const matchesConfiguredMonthlyPrice =
+        Boolean(activePrice) && activePrice!.id === PLAN_CONFIG.monthly.priceId;
+
+      if (!isMonthlyInterval || (isSingleUseMonthlyCode && !matchesConfiguredMonthlyPrice)) {
         return res.status(400).json({
           errorCode: "PROMO_PLAN_NOT_ELIGIBLE",
-          error:
-            normalizedCode === SINGLE_USE_PROMO_CODE
-              ? "Il codice promozionale LAPTGLUTENFREE è applicabile esclusivamente all'Abbonamento Echora — Mensile e non al piano annuale."
-              : "Il codice promozionale può essere applicato solo a un abbonamento mensile attivo.",
+          error: isSingleUseMonthlyCode
+            ? "Il codice promozionale LAPTGLUTENFREE è applicabile esclusivamente al piano mensile ufficiale (5,00 €/mese) e non al piano annuale."
+            : "Il codice promozionale può essere applicato solo a un abbonamento mensile attivo.",
         });
       }
 
@@ -2533,7 +3104,30 @@ app.post(
         });
       }
 
-      if (currentData?.pendingPlan && currentData.pendingPlan !== "monthly") {
+      let liveSchedule: Stripe.SubscriptionSchedule | null = null;
+      const scheduleRef = (liveSub as any).schedule;
+      const liveScheduleId =
+        typeof scheduleRef === "string" ? scheduleRef : scheduleRef?.id || null;
+      if (liveScheduleId && typeof stripe.subscriptionSchedules?.retrieve === "function") {
+        try {
+          liveSchedule = await stripe.subscriptionSchedules.retrieve(liveScheduleId);
+        } catch {}
+      }
+
+      const hasScheduledAnnualPhase = Boolean(
+        liveSchedule &&
+          (liveSchedule.status === "active" || liveSchedule.status === "not_started") &&
+          (liveSchedule.phases || []).some((p) => {
+            const curEnd = liveSchedule?.current_phase?.end_date ?? 0;
+            if (p.start_date < curEnd) return false;
+            const phasePrice = p.items?.[0]?.price;
+            const phasePriceId =
+              typeof phasePrice === "string" ? phasePrice : phasePrice?.id;
+            return phasePriceId === PLAN_CONFIG.annual.priceId || p.metadata?.plan === "annual";
+          })
+      );
+
+      if ((currentData?.pendingPlan && currentData.pendingPlan !== "monthly") || hasScheduledAnnualPhase) {
         return res.status(400).json({
           errorCode: "PROMO_PLAN_NOT_ELIGIBLE",
           error:
@@ -2543,7 +3137,7 @@ app.post(
 
       const promoLookup = await lookupActiveStripePromotionCode(
         stripe,
-        normalizedCode === SINGLE_USE_PROMO_CODE ? SINGLE_USE_PROMO_CODE : trimmedCode
+        isSingleUseMonthlyCode ? SINGLE_USE_PROMO_CODE : trimmedCode
       );
       if (!promoLookup) {
         return res.status(400).json({
@@ -2552,7 +3146,92 @@ app.post(
         });
       }
 
-      if (normalizedCode === SINGLE_USE_PROMO_CODE) {
+      if (isSingleUseMonthlyCode) {
+        const currentPromoState = await getPromoRedemptionState(SINGLE_USE_PROMO_CODE, userId);
+        if (currentPromoState.status === "redeemed") {
+          return res.status(409).json({
+            errorCode: "PROMO_ALREADY_REDEEMED",
+            error:
+              "Il codice promozionale LAPTGLUTENFREE è già stato riscattato su questo account Echora e può essere utilizzato una sola volta per account.",
+          });
+        }
+
+        const eligibility = await verifyCouponEligibilityForMonthlyPrice(
+          stripe,
+          promoLookup,
+          PLAN_CONFIG.monthly.priceId,
+          activePrice,
+          customerId
+        );
+        if (!eligibility.ok) {
+          return res.status(eligibility.statusCode ?? 422).json({
+            errorCode: eligibility.errorCode,
+            error: eligibility.error,
+          });
+        }
+      }
+
+      const rawExistingSubDiscounts = [
+        ...(Array.isArray((liveSub as any).discounts) ? (liveSub as any).discounts : []),
+        ...((liveSub as any).discount ? [(liveSub as any).discount] : []),
+      ];
+      const existingDiscounts = Array.from(
+        new Set(
+          rawExistingSubDiscounts
+            .map((d: any) => (typeof d === "string" ? d : d?.id))
+            .filter((id: any): id is string => typeof id === "string" && id.length > 0)
+        )
+      );
+
+      const alreadyHasSamePromoOnSub = rawExistingSubDiscounts.some((d: any) => {
+        if (!d || typeof d !== "object") return false;
+        const pId =
+          typeof d.promotion_code === "string"
+            ? d.promotion_code
+            : d.promotion_code?.id || null;
+        const cRef = d.source?.coupon ?? d.coupon;
+        const cId = typeof cRef === "string" ? cRef : cRef?.id || null;
+        return (
+          (promoLookup.promoCode.id && pId === promoLookup.promoCode.id) ||
+          (promoLookup.couponId && cId === promoLookup.couponId)
+        );
+      });
+
+      const nextDiscounts: Stripe.SubscriptionUpdateParams.Discount[] = alreadyHasSamePromoOnSub
+        ? existingDiscounts.map((id) => ({ discount: id }))
+        : [
+            ...existingDiscounts.map((id) => ({ discount: id })),
+            { promotion_code: promoLookup.promoCode.id },
+          ];
+
+      const previewSimulateDiscounts: Stripe.InvoiceCreatePreviewParams.Discount[] = nextDiscounts.map(
+        (entry) =>
+          entry.discount
+            ? { discount: entry.discount }
+            : { promotion_code: entry.promotion_code }
+      );
+
+      // 1. Simulazione preventiva tramite Stripe createPreview prima di modificare subscription o prenotare Firestore
+      const preSimulation = await verifyStripeInvoicePreviewDiscount(stripe, {
+        customerId,
+        subscriptionId: liveSub.id,
+        overrideDiscounts: previewSimulateDiscounts,
+        promoCodeId: promoLookup.promoCode.id,
+        couponId: promoLookup.couponId,
+        expectedMinDiscountCents: isSingleUseMonthlyCode ? PLAN_CONFIG.monthly.amount : 1,
+        requireSingleUseExact: isSingleUseMonthlyCode,
+      });
+
+      if (!preSimulation.ok) {
+        return res.status(422).json({
+          errorCode: preSimulation.errorCode,
+          error: preSimulation.error,
+          nextChargeAmount: preSimulation.amountDueCents,
+          discountAppliedAmount: preSimulation.matchedDiscountCents,
+        });
+      }
+
+      if (isSingleUseMonthlyCode) {
         reservation = await reservePromoRedemption(
           SINGLE_USE_PROMO_CODE,
           userId,
@@ -2560,25 +3239,59 @@ app.post(
         );
       }
 
-      const existingDiscounts = [
-        ...(Array.isArray((liveSub as any).discounts) ? (liveSub as any).discounts : []),
-        ...((liveSub as any).discount ? [(liveSub as any).discount] : []),
-      ]
-        .map((d: any) => (typeof d === "string" ? d : d?.id))
-        .filter((id: any): id is string => typeof id === "string" && id.length > 0);
+      let updatedSub: Stripe.Subscription = liveSub;
+      let stripeUpdatedByThisCall = false;
 
-      const nextDiscounts: Stripe.SubscriptionUpdateParams.Discount[] = [
-        ...existingDiscounts.map((id) => ({ discount: id })),
-        { promotion_code: promoLookup.promoCode.id },
-      ];
+      if (!alreadyHasSamePromoOnSub) {
+        updatedSub = await stripe.subscriptions.update(liveSub.id, {
+          discounts: nextDiscounts,
+          proration_behavior: "none",
+          expand: ["items.data.price", "discounts", "discounts.source.coupon"],
+        });
+        stripeUpdatedByThisCall = true;
+      }
 
-      const updatedSub = await stripe.subscriptions.update(liveSub.id, {
-        discounts: nextDiscounts,
-        proration_behavior: "none",
-        expand: ["items.data.price", "discounts", "discounts.source.coupon"],
+      // 2. Verifica reale post-update sullo stato effettivo della prossima fattura prima di marcare redeemed su Firestore
+      const postVerification = await verifyStripeInvoicePreviewDiscount(stripe, {
+        customerId,
+        subscriptionId: updatedSub.id,
+        promoCodeId: promoLookup.promoCode.id,
+        couponId: promoLookup.couponId,
+        expectedMinDiscountCents: isSingleUseMonthlyCode ? PLAN_CONFIG.monthly.amount : 1,
+        requireSingleUseExact: isSingleUseMonthlyCode,
       });
 
-      if (normalizedCode === SINGLE_USE_PROMO_CODE && reservation) {
+      if (!postVerification.ok) {
+        if (stripeUpdatedByThisCall) {
+          try {
+            await stripe.subscriptions.update(liveSub.id, {
+              discounts:
+                existingDiscounts.length > 0
+                  ? existingDiscounts.map((id) => ({ discount: id }))
+                  : "",
+              proration_behavior: "none",
+            });
+          } catch (rollbackErr: any) {
+            console.error(
+              "Errore rollback discounts su Stripe dopo verifica fallita:",
+              rollbackErr?.message || rollbackErr
+            );
+          }
+        }
+        if (reservation) {
+          await releasePromoReservation(SINGLE_USE_PROMO_CODE, userId, reservation.ownerId);
+          reservation = null;
+        }
+        return res.status(422).json({
+          errorCode: postVerification.errorCode,
+          error: postVerification.error,
+          nextChargeAmount: postVerification.amountDueCents,
+          discountAppliedAmount: postVerification.matchedDiscountCents,
+        });
+      }
+
+      // 3. Registra il riscatto definitivo su Firestore SOLO dopo la conferma di Stripe del beneficio applicato
+      if (isSingleUseMonthlyCode && reservation) {
         await finalizePromoRedemption({
           code: SINGLE_USE_PROMO_CODE,
           userId,
@@ -2586,7 +3299,7 @@ app.post(
           ownerId: reservation.ownerId,
           stripePromotionCodeId: promoLookup.promoCode.id,
           stripeCouponId: promoLookup.couponId,
-          stripeCustomerId: customerId || null,
+          stripeCustomerId: customerId,
           stripeSubscriptionId: updatedSub.id,
         });
       }
@@ -2616,18 +3329,12 @@ app.post(
         ...syncedInfo,
       } as any);
 
-      const nextCharge = await resolveNextChargeForActiveSubscription(
-        stripe,
-        updatedSub,
-        "monthly",
-        currentData?.pendingPlan || null,
-        currentData?.pendingPlanAmount ?? null,
-        null,
-        Boolean(updatedSub.cancel_at_period_end)
-      );
+      const verifiedAmountDue = postVerification.amountDueCents;
+      const verifiedDiscountCents = postVerification.matchedDiscountCents;
 
       return res.json({
         applied: true,
+        discountVerified: true,
         code: normalizedCode,
         subscriptionPlan: "monthly",
         subscriptionPeriodStart: periodStartIso,
@@ -2638,13 +3345,13 @@ app.post(
           Boolean(updatedSub.cancel_at_period_end),
           syncedInfo.subscriptionStatus
         ),
-        nextChargeAmount: nextCharge.amount,
-        nextChargeAmountUncertain: nextCharge.uncertain,
-        laptGlutenFreeRedeemed: normalizedCode === SINGLE_USE_PROMO_CODE,
-        message:
-          normalizedCode === SINGLE_USE_PROMO_CODE
-            ? "Codice LAPTGLUTENFREE applicato con successo: lo sconto di 5,00 € verrà applicato automaticamente al prossimo rinnovo mensile senza modificare la scadenza attuale."
-            : `Codice ${normalizedCode} applicato con successo al prossimo rinnovo mensile.`,
+        nextChargeAmount: verifiedAmountDue,
+        nextChargeAmountUncertain: false,
+        discountAppliedAmount: verifiedDiscountCents,
+        laptGlutenFreeRedeemed: isSingleUseMonthlyCode,
+        message: isSingleUseMonthlyCode
+          ? `Codice ${normalizedCode} applicato e verificato su Stripe: sconto effettivo di ${formatEuroFromCents(verifiedDiscountCents)} sul prossimo rinnovo mensile (importo previsto: ${formatEuroFromCents(verifiedAmountDue)}) senza modificare la scadenza attuale.`
+          : `Codice ${normalizedCode} applicato e verificato su Stripe: sconto effettivo di ${formatEuroFromCents(postVerification.totalDiscountCents)} sul prossimo rinnovo mensile (importo previsto: ${formatEuroFromCents(verifiedAmountDue)}).`,
       });
     } catch (err: any) {
       if (reservation) {
@@ -2695,29 +3402,48 @@ app.post(
       const stripe = getStripe();
       if (stripe && state.checkoutSessionId) {
         try {
-          const session = await stripe.checkout.sessions.retrieve(state.checkoutSessionId);
+          const session = await stripe.checkout.sessions.retrieve(state.checkoutSessionId, {
+            expand: [
+              "total_details.breakdown.discounts.discount.promotion_code",
+              "subscription",
+              "subscription.items.data.price",
+              "subscription.discounts",
+            ],
+          });
           if (
             session.payment_status === "paid" ||
             session.payment_status === "no_payment_required"
           ) {
-            await finalizePromoRedemption({
-              code: SINGLE_USE_PROMO_CODE,
-              userId,
-              flow: "checkout",
-              checkoutSessionId: session.id,
-              stripeCustomerId:
-                typeof session.customer === "string"
-                  ? session.customer
-                  : session.customer?.id || null,
-              stripeSubscriptionId:
-                typeof session.subscription === "string"
-                  ? session.subscription
-                  : session.subscription?.id || null,
-            });
-            return res.json({
-              released: false,
-              status: "redeemed",
-            });
+            const expandedSub =
+              session.subscription && typeof session.subscription === "object"
+                ? (session.subscription as Stripe.Subscription)
+                : null;
+            const promoCheck = await verifySingleUsePromoAppliedInCheckout(
+              stripe,
+              session,
+              expandedSub
+            );
+            if (promoCheck.used && promoCheck.isMonthly && promoCheck.discountVerified) {
+              await finalizePromoRedemption({
+                code: SINGLE_USE_PROMO_CODE,
+                userId,
+                flow: "checkout",
+                checkoutSessionId: session.id,
+                stripePromotionCodeId: promoCheck.promoCodeId,
+                stripeCouponId: promoCheck.couponId,
+                stripeCustomerId:
+                  typeof session.customer === "string"
+                    ? session.customer
+                    : session.customer?.id || null,
+                stripeSubscriptionId:
+                  expandedSub?.id ||
+                  (typeof session.subscription === "string" ? session.subscription : null),
+              });
+              return res.json({
+                released: false,
+                status: "redeemed",
+              });
+            }
           }
           if (
             session.status === "open" &&
@@ -2763,13 +3489,207 @@ app.post("/api/create-portal-session", verifySameOriginOnApi, apiSensitiveLimite
       });
     }
 
-    const appUrl = getSafeAppUrl(req);
+    if (
+      req.body !== undefined &&
+      (typeof req.body !== "object" || req.body === null || Array.isArray(req.body))
+    ) {
+      return res.status(400).json({
+        error: "Corpo della richiesta non valido.",
+      });
+    }
 
+    const rawFlow = req.body?.flow;
+    if (rawFlow !== undefined && rawFlow !== "subscription_cancel") {
+      return res.status(400).json({
+        error: "Flusso del portale non valido.",
+      });
+    }
+    const flowMode = rawFlow === "subscription_cancel" ? "subscription_cancel" : "default";
+
+    const appUrl = getSafeAppUrl(req);
     const stripe = getStripe();
 
     if (!stripe) {
       return res.status(503).json({
         error: "Servizio pagamenti temporaneamente non configurato.",
+      });
+    }
+
+    if (flowMode === "subscription_cancel") {
+      if (isAuthorizedCoach(req.user?.email, req.user?.emailVerified)) {
+        return res.status(400).json({
+          error: "L'account Coach ha accesso illimitato gratuito senza abbonamento Stripe.",
+        });
+      }
+
+      const currentData = await getSubscriptionData(userId);
+      const liveSub = await findActiveStripeSubscriptionForUser(stripe, userId, currentData);
+
+      if (!liveSub || (liveSub.status !== "active" && liveSub.status !== "trialing")) {
+        return res.status(404).json({
+          error: "Nessun abbonamento attivo trovato per questo account.",
+        });
+      }
+
+      const subCustomerId =
+        typeof liveSub.customer === "string" ? liveSub.customer : liveSub.customer?.id;
+
+      if (!subCustomerId) {
+        return res.status(404).json({
+          error: "Cliente Stripe non trovato per questo abbonamento.",
+        });
+      }
+
+      const ownership = await checkStripeCustomerOwnership(stripe, userId, subCustomerId);
+      if (ownership.conflict || !ownership.validCustomerId) {
+        return res.status(403).json({
+          error: "Errore di sicurezza: l'account cliente Stripe risulta associato a un altro utente.",
+        });
+      }
+
+      if (liveSub.metadata?.userId && liveSub.metadata.userId !== userId) {
+        return res.status(403).json({
+          error: "Verifica proprietà abbonamento fallita.",
+        });
+      }
+
+      if (liveSub.cancel_at_period_end) {
+        return res.status(400).json({
+          error: "Il rinnovo automatico di questo abbonamento è già stato annullato.",
+        });
+      }
+
+      const liveScheduleRef = (liveSub as any).schedule;
+      if (liveScheduleRef || currentData?.pendingPlan) {
+        return res.status(400).json({
+          error:
+            "Hai un cambio piano programmato attivo. Annulla prima il cambio programmato nella sezione Abbonamento prima di procedere con l'annullamento del rinnovo.",
+        });
+      }
+
+      const customerId = ownership.validCustomerId;
+
+      if (
+        currentData?.stripeCustomerId !== customerId ||
+        currentData?.stripeSubscriptionId !== liveSub.id
+      ) {
+        const linkSync = {
+          stripeCustomerId: customerId,
+          stripeSubscriptionId: liveSub.id,
+          updatedAt: new Date().toISOString(),
+        };
+        await safeFirestoreSet(userId, linkSync, true);
+        subscriptionsMap.set(userId, {
+          ...(currentData || { subscriptionStatus: liveSub.status }),
+          ...linkSync,
+        } as any);
+      }
+
+      const currentPlan = derivePlanFromSubscription(liveSub) || currentData?.subscriptionPlan || null;
+      const portalReturnUrl = `${appUrl}/#profile?portal_return=1`;
+
+      // Retention coupon offer is strictly eligible ONLY for monthly plans (never annual/legacy)
+      let verifiedMonthlyRetentionCouponId: string | null = null;
+      const configuredRetentionCouponId = process.env.STRIPE_RETENTION_COUPON_ID?.trim() || "";
+      const hasExistingDiscount =
+        (Array.isArray((liveSub as any).discounts) && (liveSub as any).discounts.length > 0) ||
+        Boolean((liveSub as any).discount);
+
+      if (configuredRetentionCouponId && currentPlan === "monthly" && !hasExistingDiscount) {
+        try {
+          const coupon = await stripe.coupons.retrieve(configuredRetentionCouponId);
+          const discountedMonthlyCents = applyCouponToCents(PLAN_CONFIG.monthly.amount, coupon);
+          if (
+            coupon &&
+            coupon.valid !== false &&
+            coupon.duration === "repeating" &&
+            coupon.duration_in_months === 3 &&
+            discountedMonthlyCents === 300
+          ) {
+            verifiedMonthlyRetentionCouponId = coupon.id;
+          } else {
+            console.warn(
+              "STRIPE_RETENTION_COUPON_ID ignorato perché non corrisponde a 3,00 €/mese per 3 mesi sul piano mensile:",
+              configuredRetentionCouponId
+            );
+          }
+        } catch (couponErr: any) {
+          console.warn(
+            "Impossibile verificare STRIPE_RETENTION_COUPON_ID su Stripe:",
+            couponErr?.message || couponErr
+          );
+        }
+      }
+
+      const cancelFlowParams: Stripe.BillingPortal.SessionCreateParams.FlowData.SubscriptionCancel = {
+        subscription: liveSub.id,
+        ...(verifiedMonthlyRetentionCouponId
+          ? {
+              retention: {
+                type: "coupon_offer",
+                coupon_offer: {
+                  coupon: verifiedMonthlyRetentionCouponId,
+                },
+              },
+            }
+          : {}),
+      };
+
+      const portalParams: Stripe.BillingPortal.SessionCreateParams = {
+        customer: customerId,
+        return_url: portalReturnUrl,
+        flow_data: {
+          type: "subscription_cancel",
+          subscription_cancel: cancelFlowParams,
+          after_completion: {
+            type: "redirect",
+            redirect: {
+              return_url: portalReturnUrl,
+            },
+          },
+        },
+      };
+
+      let portalSession: Stripe.BillingPortal.Session;
+      try {
+        portalSession = await stripe.billingPortal.sessions.create(portalParams);
+      } catch (portalErr: any) {
+        const errMsg = String(portalErr?.message || "");
+        if (
+          verifiedMonthlyRetentionCouponId &&
+          portalErr?.type === "StripeInvalidRequestError" &&
+          /retention|coupon/i.test(errMsg)
+        ) {
+          console.warn(
+            "Fallback apertura Customer Portal subscription_cancel senza override retention:",
+            errMsg
+          );
+          portalSession = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: portalReturnUrl,
+            flow_data: {
+              type: "subscription_cancel",
+              subscription_cancel: {
+                subscription: liveSub.id,
+              },
+              after_completion: {
+                type: "redirect",
+                redirect: {
+                  return_url: portalReturnUrl,
+                },
+              },
+            },
+          });
+        } else {
+          throw portalErr;
+        }
+      }
+
+      return res.json({
+        url: portalSession.url,
+        flow: "subscription_cancel",
+        subscriptionId: liveSub.id,
+        subscriptionPlan: currentPlan,
       });
     }
 
@@ -2828,6 +3748,17 @@ app.post("/api/create-portal-session", verifySameOriginOnApi, apiSensitiveLimite
     if (err instanceof FirestoreUnavailableError) {
       return res.status(err.statusCode).json({
         error: err.message,
+      });
+    }
+
+    if (err?.type === "StripeInvalidRequestError") {
+      console.error(
+        "Errore configurazione/richiesta Stripe Portal Session:",
+        err?.message || err
+      );
+      return res.status(400).json({
+        error:
+          "Il flusso di cancellazione nel Customer Portal Stripe non è al momento disponibile. Verifica la configurazione del Customer Portal nella dashboard Stripe.",
       });
     }
 
@@ -2959,12 +3890,22 @@ async function scheduleFuturePlan(
     }
 
     // Phase 2 must NEVER re-apply `once` coupons consumed in Phase 1; preserve only `forever` or still-valid `repeating` discounts
+    const excludeCouponIds = new Set<string>();
+    if (newPlan === "annual") {
+      try {
+        const laptPromoLookup = await lookupActiveStripePromotionCode(stripe, SINGLE_USE_PROMO_CODE);
+        if (laptPromoLookup?.couponId) {
+          excludeCouponIds.add(laptPromoLookup.couponId);
+        }
+      } catch {}
+    }
+
     const phase2Eval = await evaluateSchedulePhaseDiscounts(
       stripe,
       subscription,
       rawActiveDiscounts,
       currentPhaseEnd,
-      { onceConsumed: true, targetPlan: newPlan }
+      { onceConsumed: true, targetPlan: newPlan, excludeCouponIds }
     );
     const phase2Discounts = phase2Eval.phaseDiscounts;
     const phase2Charge = computeDiscountedAmountFromCoupons(
@@ -3521,9 +4462,6 @@ app.get(
         expand: [
           "subscription",
           "subscription.items.data.price",
-          "subscription.discounts",
-          "subscription.discounts.source.coupon",
-          "total_details.breakdown.discounts.discount.promotion_code",
         ],
       });
 
@@ -3533,6 +4471,7 @@ app.get(
       if (!refUid && !metaUid) {
         return res.status(403).json({
           verified: false,
+          retryable: false,
           errorCode: "CHECKOUT_IDENTITY_MISSING",
           error: "Errore di sicurezza: sessione Checkout priva di identità associata.",
         });
@@ -3548,6 +4487,7 @@ app.get(
         );
         return res.status(403).json({
           verified: false,
+          retryable: false,
           errorCode: "CHECKOUT_IDENTITY_MISMATCH",
           error:
             "Errore di sicurezza: questa sessione di pagamento appartiene a un altro account e non corrisponde all'utente attualmente autenticato. Nessun abbonamento è stato associato.",
@@ -3563,13 +4503,14 @@ app.get(
           ? (session.subscription as Stripe.Subscription)
           : typeof session.subscription === "string"
             ? await stripe.subscriptions.retrieve(session.subscription, {
-                expand: ["items.data.price", "discounts", "discounts.source.coupon"],
+                expand: ["items.data.price"],
               })
             : null;
 
       if (expandedSub?.metadata?.userId && expandedSub.metadata.userId !== userId) {
         return res.status(403).json({
           verified: false,
+          retryable: false,
           errorCode: "CHECKOUT_IDENTITY_MISMATCH",
           error:
             "Errore di sicurezza: la sottoscrizione Stripe risulta associata a un altro account.",
@@ -3591,6 +4532,7 @@ app.get(
         if (ownership.conflict) {
           return res.status(403).json({
             verified: false,
+            retryable: false,
             errorCode: "CHECKOUT_IDENTITY_MISMATCH",
             error:
               "Errore di sicurezza: il cliente Stripe della sessione è associato a un altro account Firebase.",
@@ -3598,7 +4540,7 @@ app.get(
         }
       }
 
-      let syncedStatus = isPaymentSettled ? "active" : "incomplete";
+      let syncedStatus = "incomplete";
       let syncedPlan = session.metadata?.plan || "monthly";
       let syncedPeriodStart: string | null = null;
       let syncedPeriodEnd: string | null = null;
@@ -3612,64 +4554,140 @@ app.get(
         syncedPeriodStart = startTs ? new Date(startTs * 1000).toISOString() : null;
         syncedPeriodEnd = endTs ? new Date(endTs * 1000).toISOString() : null;
         cancelAtPeriodEnd = Boolean(expandedSub.cancel_at_period_end);
-
-        if (isPaymentSettled && (syncedStatus === "active" || syncedStatus === "trialing")) {
-          const syncPayload: Record<string, any> = {
-            subscriptionStatus: syncedStatus,
-            subscriptionPlan: syncedPlan,
-            subscriptionPeriodStart: syncedPeriodStart,
-            subscriptionPeriodEnd: syncedPeriodEnd,
-            cancelAtPeriodEnd,
-            stripeCustomerId: customerId || null,
-            stripeSubscriptionId: expandedSub.id,
-            pendingPlan: null,
-            pendingPlanAmount: null,
-            pendingPlanPaymentIntentId: null,
-            pendingPlanStartsAt: null,
-            pendingPlanInvoiceItemId: null,
-            stripeScheduleId: null,
-            updatedAt: new Date().toISOString(),
-          };
-
-          await safeFirestoreSet(userId, syncPayload, true);
-          subscriptionsMap.set(userId, {
-            ...(subscriptionsMap.get(userId) || {}),
-            ...syncPayload,
-          } as any);
-        }
       }
 
-      if (isPaymentSettled) {
-        const promoDetected = await detectSingleUsePromoInCheckout(stripe, session, expandedSub);
-        if (promoDetected.used) {
+      const isActiveSubStatus = syncedStatus === "active" || syncedStatus === "trialing";
+
+      if (!isPaymentSettled || !expandedSub || !isActiveSubStatus) {
+        const isDefinitivelyFailed =
+          session.status === "expired" ||
+          syncedStatus === "canceled" ||
+          syncedStatus === "incomplete_expired" ||
+          (syncedStatus === "unpaid" && !isPaymentSettled);
+
+        if (isDefinitivelyFailed) {
+          return res.status(402).json({
+            verified: false,
+            retryable: false,
+            errorCode: "PAYMENT_NOT_COMPLETED",
+            paymentStatus: session.payment_status,
+            subscriptionStatus: syncedStatus,
+            error: "Il pagamento non risulta completato o la sessione è scaduta.",
+          });
+        }
+
+        return res.status(202).json({
+          verified: false,
+          pending: true,
+          retryable: true,
+          paymentStatus: session.payment_status,
+          subscriptionStatus: syncedStatus,
+          error: "Conferma del pagamento ancora in corso.",
+        });
+      }
+
+      const syncPayload: Record<string, any> = {
+        subscriptionStatus: syncedStatus,
+        subscriptionPlan: syncedPlan,
+        subscriptionPeriodStart: syncedPeriodStart,
+        subscriptionPeriodEnd: syncedPeriodEnd,
+        cancelAtPeriodEnd,
+        stripeCustomerId: customerId || null,
+        stripeSubscriptionId: expandedSub.id,
+        pendingPlan: null,
+        pendingPlanAmount: null,
+        pendingPlanPaymentIntentId: null,
+        pendingPlanStartsAt: null,
+        pendingPlanInvoiceItemId: null,
+        stripeScheduleId: null,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await safeFirestoreSet(userId, syncPayload, true);
+      subscriptionsMap.set(userId, {
+        ...(subscriptionsMap.get(userId) || {}),
+        ...syncPayload,
+      } as any);
+
+      // Isolated secondary promo detection/finalization — never compromises verified subscription activation
+      try {
+        let promoSession = session;
+        let promoSub: Stripe.Subscription | null = expandedSub;
+        if (typeof stripe.checkout?.sessions?.retrieve === "function") {
+          try {
+            const expandedPromoSession = await stripe.checkout.sessions.retrieve(rawSessionId, {
+              expand: [
+                "total_details.breakdown.discounts.discount.promotion_code",
+                "subscription.items.data.price",
+                "subscription.discounts",
+              ],
+            });
+            promoSession = expandedPromoSession;
+            if (
+              expandedPromoSession.subscription &&
+              typeof expandedPromoSession.subscription === "object"
+            ) {
+              promoSub = expandedPromoSession.subscription as Stripe.Subscription;
+            }
+          } catch {}
+        }
+        const promoCheck = await verifySingleUsePromoAppliedInCheckout(
+          stripe,
+          promoSession,
+          promoSub
+        );
+        if (promoCheck.used && promoCheck.isMonthly && promoCheck.discountVerified) {
           await finalizePromoRedemption({
             code: SINGLE_USE_PROMO_CODE,
             userId,
             flow: "checkout",
             ownerId: session.metadata?.promoReservationOwnerId || null,
             checkoutSessionId: session.id,
-            stripePromotionCodeId: promoDetected.promoCodeId,
-            stripeCouponId: promoDetected.couponId,
+            stripePromotionCodeId: promoCheck.promoCodeId,
+            stripeCouponId: promoCheck.couponId,
             stripeCustomerId: customerId || null,
-            stripeSubscriptionId: expandedSub?.id || null,
+            stripeSubscriptionId: expandedSub.id,
           });
+        } else if (normalizePromoCodeInput(promoSession.metadata?.promoCode) === SINGLE_USE_PROMO_CODE) {
+          await releasePromoReservation(
+            SINGLE_USE_PROMO_CODE,
+            userId,
+            promoSession.metadata?.promoReservationOwnerId || null,
+            promoSession.id
+          );
         }
+      } catch (promoErr: any) {
+        console.warn("Verify checkout promo finalization note:", promoErr?.message || promoErr);
       }
 
-      const nextCharge = expandedSub
-        ? await resolveNextChargeForActiveSubscription(
-            stripe,
-            expandedSub,
-            syncedPlan,
-            null,
-            null,
-            null,
-            cancelAtPeriodEnd
-          )
-        : {
-            amount: getNextChargeAmount(syncedPlan, null, null, cancelAtPeriodEnd),
-            uncertain: false,
-          };
+      // Isolated secondary next-charge preview — never blocks verified activation
+      let nextCharge: { amount: number | null; uncertain: boolean } = {
+        amount: getNextChargeAmount(syncedPlan, null, null, cancelAtPeriodEnd),
+        uncertain: false,
+      };
+      try {
+        let subForPreview: Stripe.Subscription = expandedSub;
+        try {
+          subForPreview = await stripe.subscriptions.retrieve(expandedSub.id, {
+            expand: ["items.data.price", "discounts", "discounts.source.coupon"],
+          });
+        } catch {}
+        nextCharge = await resolveNextChargeForActiveSubscription(
+          stripe,
+          subForPreview,
+          syncedPlan,
+          null,
+          null,
+          null,
+          cancelAtPeriodEnd
+        );
+      } catch (previewErr: any) {
+        console.warn("Verify checkout next charge preview note:", previewErr?.message || previewErr);
+        nextCharge = {
+          amount: getNextChargeAmount(syncedPlan, null, null, cancelAtPeriodEnd),
+          uncertain: true,
+        };
+      }
 
       return res.json({
         verified: true,
@@ -3688,13 +4706,26 @@ app.get(
       if (err instanceof FirestoreUnavailableError) {
         return res.status(err.statusCode).json({
           verified: false,
+          retryable: true,
           error: err.message,
         });
       }
+      const statusCode = typeof err?.statusCode === "number" ? err.statusCode : null;
+      const errType = typeof err?.type === "string" ? err.type : "";
+      if (errType === "StripeInvalidRequestError" || statusCode === 400 || statusCode === 404) {
+        console.warn("Errore richiesta verifica Checkout Session:", err?.message || err);
+        return res.status(statusCode === 404 ? 404 : 400).json({
+          verified: false,
+          retryable: false,
+          errorCode: "CHECKOUT_SESSION_INVALID",
+          error: "Sessione di pagamento non valida o non trovata.",
+        });
+      }
       console.error("Errore verifica Checkout Session:", err?.message || err);
-      return res.status(500).json({
+      return res.status(503).json({
         verified: false,
-        error: "Impossibile verificare la sessione di pagamento su Stripe.",
+        retryable: true,
+        error: "Verifica temporanea della sessione non riuscita.",
       });
     }
   }
@@ -3942,11 +4973,12 @@ app.post("/api/webhook", async (req, res) => {
         if (isPaymentSettled) {
           try {
             let expandedSessionForPromo = session;
-            if (!session.metadata?.promoCode && typeof stripe.checkout?.sessions?.retrieve === "function") {
+            if (typeof stripe.checkout?.sessions?.retrieve === "function") {
               try {
                 expandedSessionForPromo = await stripe.checkout.sessions.retrieve(session.id, {
                   expand: [
                     "total_details.breakdown.discounts.discount.promotion_code",
+                    "subscription.items.data.price",
                     "subscription.discounts",
                   ],
                 });
@@ -3957,23 +4989,30 @@ app.post("/api/webhook", async (req, res) => {
               typeof expandedSessionForPromo.subscription === "object"
                 ? (expandedSessionForPromo.subscription as Stripe.Subscription)
                 : null;
-            const promoDetected = await detectSingleUsePromoInCheckout(
+            const promoCheck = await verifySingleUsePromoAppliedInCheckout(
               stripe,
               expandedSessionForPromo,
               expandedSubForPromo
             );
-            if (promoDetected.used) {
+            if (promoCheck.used && promoCheck.isMonthly && promoCheck.discountVerified) {
               await finalizePromoRedemption({
                 code: SINGLE_USE_PROMO_CODE,
                 userId,
                 flow: "checkout",
                 ownerId: session.metadata?.promoReservationOwnerId || null,
                 checkoutSessionId: session.id,
-                stripePromotionCodeId: promoDetected.promoCodeId,
-                stripeCouponId: promoDetected.couponId,
+                stripePromotionCodeId: promoCheck.promoCodeId,
+                stripeCouponId: promoCheck.couponId,
                 stripeCustomerId: customerId || null,
                 stripeSubscriptionId: subscriptionId || null,
               });
+            } else if (normalizePromoCodeInput(session.metadata?.promoCode) === SINGLE_USE_PROMO_CODE) {
+              await releasePromoReservation(
+                SINGLE_USE_PROMO_CODE,
+                userId,
+                session.metadata?.promoReservationOwnerId || null,
+                session.id
+              );
             }
           } catch (promoErr: any) {
             console.warn("Webhook promo finalization note:", promoErr?.message || promoErr);
@@ -4962,6 +6001,43 @@ app.get(
         laptPromoState.flow === "checkout" &&
         laptPromoState.leaseExpiresAtMs > Date.now();
 
+      let hasActiveDiscount = false;
+      let activeDiscountCouponId: string | null = null;
+      if (isPremium && !cancelAtPeriodEnd && verifiedLiveSub && getStripe()) {
+        const stripeClient = getStripe()!;
+        const rawSubDiscounts = [
+          ...(Array.isArray((verifiedLiveSub as any).discounts) ? (verifiedLiveSub as any).discounts : []),
+          ...((verifiedLiveSub as any).discount ? [(verifiedLiveSub as any).discount] : []),
+        ].filter(Boolean);
+
+        if (rawSubDiscounts.length > 0) {
+          const nextBillingTs =
+            getSubscriptionPeriodEndTs(verifiedLiveSub) || Math.floor(Date.now() / 1000) + 1;
+          const currentPeriodStartTs = getSubscriptionPeriodStartTs(verifiedLiveSub);
+          const subDiscountById = buildSubscriptionDiscountMap(verifiedLiveSub);
+
+          for (const rawDiscount of rawSubDiscounts) {
+            try {
+              const info = await resolveDiscountDetails(stripeClient, rawDiscount, subDiscountById);
+              if (!info?.coupon) continue;
+              const onceAddedMidCycle =
+                Boolean(verifiedLiveSub.latest_invoice) &&
+                typeof info.startTs === "number" &&
+                typeof currentPeriodStartTs === "number" &&
+                info.startTs > currentPeriodStartTs + 5;
+              const decision = isDiscountActiveForPhaseAt(info, nextBillingTs, {
+                onceConsumed: Boolean(verifiedLiveSub.latest_invoice) && !onceAddedMidCycle,
+              });
+              if (decision === "include") {
+                hasActiveDiscount = true;
+                activeDiscountCouponId = info.coupon.id || info.couponId || null;
+                break;
+              }
+            } catch {}
+          }
+        }
+      }
+
       return res.json({
         subscriptionStatus: effectiveStatus,
         subscriptionPlan: effectiveStatus === "canceled" ? null : (data?.subscriptionPlan || null),
@@ -4974,9 +6050,12 @@ app.get(
         nextChargeDate,
         nextChargeAmount,
         nextChargeAmountUncertain,
+        hasActiveDiscount,
+        activeDiscountCouponId,
         laptGlutenFreeRedeemed,
         laptGlutenFreePendingCheckout,
         isPremium,
+        stripeVerified: Boolean(verifiedLiveSub),
         role: "student",
         isCoach: false,
       });

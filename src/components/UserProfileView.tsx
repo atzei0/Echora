@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   User, Mail, Flame, Trophy, Award, CheckCircle2, ShieldCheck, 
   Sparkles, Calendar, Edit2, Save, X, ArrowRight, Zap, Music, 
@@ -15,14 +15,17 @@ import {
   INPUT_LIMITS,
   ALLOWED_AVATAR_MIME_TYPES,
   validatePersonName,
+  isTrustedStripeRedirectUrl,
 } from '../utils/validation';
 import {
   PlanSwitchConfirmModal,
-  CancelRenewalConfirmModal,
   formatSubscriptionPlanName,
   formatPlanPriceLabel,
   formatEuroCents,
   formatDateIt,
+  formatDateShortIt,
+  formatShortPlanLabel,
+  formatCompactEuroCents,
 } from './SubscriptionModals';
 
 interface SavedCustomRoutine {
@@ -39,6 +42,18 @@ interface UserProfileViewProps {
   sessions: PracticeSession[];
   recordings: SavedRecording[];
   onNavigate: (tab: string, subTool?: 'range' | 'tuner' | 'breathing' | 'routine', fromLabel?: string) => void;
+  portalReturnPending?: boolean;
+  onClearPortalReturn?: () => void;
+}
+
+const PORTAL_CANCEL_SNAPSHOT_PREFIX = 'echora_portal_cancel_snapshot_';
+
+interface PortalCancelSnapshot {
+  uid: string;
+  prevCancelAtPeriodEnd: boolean;
+  prevStatus: string | null;
+  prevNextChargeAmount: number | null;
+  createdAt: number;
 }
 
 export const UserProfileView: React.FC<UserProfileViewProps> = ({
@@ -46,9 +61,12 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   sessions,
   recordings,
   onNavigate,
+  portalReturnPending = false,
+  onClearPortalReturn,
 }) => {
   const { 
     user, 
+    isAuthReady,
     customRoutines: allCustomRoutines,
     setActiveCustomRoutineId,
     updateUser, 
@@ -104,14 +122,42 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   
   const [confirmSwitchTarget, setConfirmSwitchTarget] = useState<'monthly' | 'annual' | null>(null);
   const [switchingPlan, setSwitchingPlan] = useState(false);
-  const [showCancelRenewalModal, setShowCancelRenewalModal] = useState(false);
   const [cancelingRenewal, setCancelingRenewal] = useState(false);
+  const [verifyingPortalReturn, setVerifyingPortalReturn] = useState(false);
   const [cancelingPending, setCancelingPending] = useState(false);
   const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
   const [subscriptionNotice, setSubscriptionNotice] = useState<string | null>(null);
   const [promoCodeInput, setPromoCodeInput] = useState('');
   const [applyingPromo, setApplyingPromo] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
   const [checkingVerification, setCheckingVerification] = useState(false);
+
+  const awaitingIframePortalReturnRef = useRef(false);
+  const verifyingPortalReturnRef = useRef(false);
+
+  useEffect(() => {
+    setIsInboxModalOpen(false);
+    setIsEditing(false);
+    setEditFirstName(user?.firstName || '');
+    setEditLastName(user?.lastName || '');
+    setSaveSuccessMsg('');
+    setProfileErrorMsg('');
+    setConfirmSwitchTarget(null);
+    setSwitchingPlan(false);
+    setCancelingRenewal(false);
+    setVerifyingPortalReturn(false);
+    setCancelingPending(false);
+    setSubscriptionError(null);
+    setSubscriptionNotice(null);
+    setPromoCodeInput('');
+    setApplyingPromo(false);
+    setPromoError(null);
+    setPromoSuccess(null);
+    setCheckingVerification(false);
+    awaitingIframePortalReturnRef.current = false;
+    verifyingPortalReturnRef.current = false;
+  }, [user?.id]);
 
   useEffect(() => {
     if (isEditing && user) {
@@ -148,9 +194,16 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
       await refreshSubscriptionStatus(true);
       setConfirmSwitchTarget(null);
+      const pendingDateShort = formatDateShortIt(data.pendingPlanStartsAt || user.subscriptionPeriodEnd);
+      const currentShort = formatShortPlanLabel(data.currentPlan || user.subscriptionPlan);
+      const nextShort = formatShortPlanLabel(data.pendingPlan || confirmSwitchTarget);
+      const amountSuffix =
+        typeof data.pendingPlanAmount === 'number'
+          ? `, con addebito di ${formatCompactEuroCents(data.pendingPlanAmount)}`
+          : '';
       setSubscriptionNotice(
         data.message ||
-          `Cambio al piano ${formatSubscriptionPlanName(confirmSwitchTarget)} programmato dal ${formatDateIt(data.pendingPlanStartsAt)}. Nessun addebito immediato.`
+          `Cambio piano effettuato con successo! Alla scadenza del ${currentShort} (il ${pendingDateShort}) si attiverà il ${nextShort}${amountSuffix}.`
       );
     } catch (err: any) {
       console.error('Errore cambio piano da Profilo:', err);
@@ -161,7 +214,119 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
     }
   };
 
-  const handleConfirmCancelRenewal = async () => {
+  const verifyPortalReturnStatus = async () => {
+    if (!user?.id || !auth.currentUser || verifyingPortalReturnRef.current) return;
+    verifyingPortalReturnRef.current = true;
+    setVerifyingPortalReturn(true);
+    setSubscriptionError(null);
+
+    const snapshotKey = `${PORTAL_CANCEL_SNAPSHOT_PREFIX}${user.id}`;
+    let snapshot: PortalCancelSnapshot | null = null;
+    try {
+      const rawSnapshot = sessionStorage.getItem(snapshotKey);
+      if (rawSnapshot) {
+        const parsed = JSON.parse(rawSnapshot) as PortalCancelSnapshot;
+        if (parsed && parsed.uid === user.id && Date.now() - parsed.createdAt < 30 * 60 * 1000) {
+          snapshot = parsed;
+        }
+      }
+      sessionStorage.removeItem(snapshotKey);
+    } catch {}
+
+    try {
+      const token = await auth.currentUser.getIdToken(true);
+      if (!token) {
+        throw new Error('Sessione di autenticazione scaduta o non valida. Effettua nuovamente il login.');
+      }
+
+      const statusRes = await fetch('/api/subscription-status', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const statusData = await statusRes.json().catch(() => ({}));
+      await refreshSubscriptionStatus(true);
+
+      if (!statusRes.ok) {
+        throw new Error(
+          statusData?.error || 'Impossibile verificare lo stato aggiornato dell\'abbonamento su Stripe.'
+        );
+      }
+
+      if (
+        statusData?.subscriptionStatus === 'canceled' ||
+        statusData?.subscriptionStatus === 'inactive' ||
+        statusData?.isPremium === false
+      ) {
+        setSubscriptionNotice('Abbonamento annullato secondo la verifica su Stripe.');
+      } else if (statusData?.cancelAtPeriodEnd === true) {
+        setSubscriptionNotice(
+          statusData?.subscriptionPeriodEnd
+            ? `Rinnovo automatico annullato. Il tuo abbonamento resta attivo fino al ${formatDateIt(statusData.subscriptionPeriodEnd)} senza ulteriori addebiti.`
+            : 'Rinnovo automatico annullato. Nessun altro addebito verrà effettuato.'
+        );
+      } else if (
+        statusData?.isPremium &&
+        !statusData?.cancelAtPeriodEnd &&
+        statusData?.stripeVerified !== false &&
+        (statusData?.hasActiveDiscount === true ||
+          (typeof statusData?.nextChargeAmount === 'number' &&
+            snapshot?.prevNextChargeAmount !== null &&
+            snapshot?.prevNextChargeAmount !== undefined &&
+            statusData.nextChargeAmount < snapshot.prevNextChargeAmount))
+      ) {
+        setSubscriptionNotice(
+          typeof statusData?.nextChargeAmount === 'number'
+            ? `Offerta applicata su Stripe: il tuo abbonamento rimane attivo con il prossimo rinnovo a ${formatEuroCents(statusData.nextChargeAmount)}.`
+            : 'Offerta di fidelizzazione applicata su Stripe: il tuo abbonamento rimane attivo.'
+        );
+      } else if (snapshot) {
+        setSubscriptionNotice(
+          'Nessuna modifica applicata su Stripe: il tuo abbonamento resta regolarmente attivo.'
+        );
+      }
+    } catch (err: any) {
+      console.error('Errore verifica ritorno portale Stripe:', err);
+      setSubscriptionError(
+        err?.message || 'Impossibile verificare lo stato dell\'abbonamento al ritorno da Stripe.'
+      );
+    } finally {
+      setVerifyingPortalReturn(false);
+      verifyingPortalReturnRef.current = false;
+      awaitingIframePortalReturnRef.current = false;
+      onClearPortalReturn?.();
+    }
+  };
+
+  useEffect(() => {
+    if (!portalReturnPending || !isAuthReady || !user?.id) return;
+    void verifyPortalReturnStatus();
+  }, [portalReturnPending, isAuthReady, user?.id]);
+
+  useEffect(() => {
+    const handleTabReturn = () => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'visible' &&
+        awaitingIframePortalReturnRef.current
+      ) {
+        void verifyPortalReturnStatus();
+      }
+    };
+    const handleFocusReturn = () => {
+      if (awaitingIframePortalReturnRef.current) {
+        void verifyPortalReturnStatus();
+      }
+    };
+    window.addEventListener('focus', handleFocusReturn);
+    document.addEventListener('visibilitychange', handleTabReturn);
+    return () => {
+      window.removeEventListener('focus', handleFocusReturn);
+      document.removeEventListener('visibilitychange', handleTabReturn);
+    };
+  }, [user?.id]);
+
+  const handleOpenCancelPortal = async () => {
     if (!user?.id) return;
     setCancelingRenewal(true);
     setSubscriptionError(null);
@@ -172,29 +337,51 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         throw new Error('Sessione di autenticazione scaduta o non valida. Effettua nuovamente il login.');
       }
 
-      const res = await fetch('/api/cancel-subscription-renewal', {
+      const snapshot: PortalCancelSnapshot = {
+        uid: user.id,
+        prevCancelAtPeriodEnd: Boolean(user.cancelAtPeriodEnd),
+        prevStatus: user.subscriptionStatus || null,
+        prevNextChargeAmount: typeof user.nextChargeAmount === 'number' ? user.nextChargeAmount : null,
+        createdAt: Date.now(),
+      };
+      try {
+        sessionStorage.setItem(`${PORTAL_CANCEL_SNAPSHOT_PREFIX}${user.id}`, JSON.stringify(snapshot));
+      } catch {}
+
+      const res = await fetch('/api/create-portal-session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
+        body: JSON.stringify({ flow: 'subscription_cancel' }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Impossibile annullare il rinnovo automatico.');
+        try {
+          sessionStorage.removeItem(`${PORTAL_CANCEL_SNAPSHOT_PREFIX}${user.id}`);
+        } catch {}
+        throw new Error(data.error || 'Impossibile aprire il percorso di annullamento su Stripe.');
       }
 
-      await refreshSubscriptionStatus(true);
-      setShowCancelRenewalModal(false);
-      setSubscriptionNotice(
-        data.message ||
-          `Rinnovo automatico annullato. Il tuo abbonamento resta attivo fino al ${formatDateIt(user.subscriptionPeriodEnd)} senza ulteriori addebiti.`
-      );
+      if (!data.url || !isTrustedStripeRedirectUrl(data.url)) {
+        try {
+          sessionStorage.removeItem(`${PORTAL_CANCEL_SNAPSHOT_PREFIX}${user.id}`);
+        } catch {}
+        throw new Error('URL del portale Stripe non valido o non attendibile.');
+      }
+
+      const isIframe = window.self !== window.top;
+      if (isIframe) {
+        awaitingIframePortalReturnRef.current = true;
+        window.open(data.url, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = data.url;
+      }
     } catch (err: any) {
-      console.error('Errore annullamento rinnovo:', err);
-      setSubscriptionError(err.message || 'Errore durante l\'annullamento del rinnovo.');
-      setShowCancelRenewalModal(false);
+      console.error('Errore apertura Customer Portal Stripe:', err);
+      setSubscriptionError(err.message || 'Errore durante l\'apertura del portale Stripe.');
     } finally {
       setCancelingRenewal(false);
     }
@@ -238,10 +425,12 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
     if (!user?.id) return;
     const code = promoCodeInput.trim();
     if (!code) {
-      setSubscriptionError('Inserisci un codice promozionale valido.');
+      setPromoError('Inserisci un codice promozionale valido.');
       return;
     }
     setApplyingPromo(true);
+    setPromoError(null);
+    setPromoSuccess(null);
     setSubscriptionError(null);
     setSubscriptionNotice(null);
     try {
@@ -257,17 +446,75 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         },
         body: JSON.stringify({ code }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Impossibile applicare il codice promozionale.');
+        const errorCode = typeof data?.errorCode === 'string' ? data.errorCode : '';
+        if (errorCode === 'PROMO_ALREADY_REDEEMED') {
+          throw new Error(
+            data?.error || 'Codice promozionale già riscattato su questo account.'
+          );
+        }
+        if (
+          errorCode === 'PROMO_PLAN_NOT_ELIGIBLE' ||
+          errorCode === 'PROMO_COUPON_PRODUCT_MISMATCH' ||
+          errorCode === 'PROMO_DISCOUNT_MISMATCH' ||
+          errorCode === 'PROMO_INVALID_OR_INACTIVE' ||
+          errorCode === 'INVALID_PROMO_CODE' ||
+          errorCode === 'PROMO_CHECKOUT_IN_PROGRESS'
+        ) {
+          throw new Error(
+            data?.error || 'Codice promozionale non valido o non idoneo per questo abbonamento.'
+          );
+        }
+        if (
+          errorCode === 'PROMO_DISCOUNT_NOT_APPLIED' ||
+          errorCode === 'STRIPE_PROMO_REJECTED' ||
+          errorCode === 'PROMO_SERVER_UNAVAILABLE' ||
+          errorCode === 'SUBSCRIPTION_NOT_ACTIVE'
+        ) {
+          throw new Error(
+            data?.error ||
+              'Errore nell’applicazione dello sconto su Stripe. Nessun riscatto confermato.'
+          );
+        }
+        throw new Error(data?.error || 'Impossibile applicare il codice promozionale.');
       }
+
+      const normalizedUpper = code.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      const isVerifiedSingleUse =
+        normalizedUpper !== 'LAPTGLUTENFREE' ||
+        (typeof data?.discountAppliedAmount === 'number' &&
+          data.discountAppliedAmount >= 500 &&
+          data?.nextChargeAmount === 0 &&
+          !data?.nextChargeAmountUncertain);
+
+      if (data?.applied !== true || data?.discountVerified !== true || !isVerifiedSingleUse) {
+        throw new Error(
+          data?.error ||
+            'Impossibile verificare l’effettiva applicazione dello sconto su Stripe. Nessun riscatto confermato.'
+        );
+      }
+
       await refreshSubscriptionStatus(true);
       setPromoCodeInput('');
-      setSubscriptionNotice(
-        data.message || 'Codice promozionale applicato al prossimo rinnovo mensile.'
-      );
+      const verifiedDiscountText =
+        typeof data.discountAppliedAmount === 'number'
+          ? formatEuroCents(data.discountAppliedAmount)
+          : null;
+      const verifiedNextChargeText =
+        typeof data.nextChargeAmount === 'number'
+          ? formatEuroCents(data.nextChargeAmount)
+          : null;
+      const okMsg =
+        typeof data.message === 'string' && data.message.trim().length > 0
+          ? data.message
+          : verifiedDiscountText && verifiedNextChargeText
+            ? `Codice promozionale applicato e verificato su Stripe: sconto di ${verifiedDiscountText} confermato (prossimo addebito ${verifiedNextChargeText}).`
+            : 'Codice promozionale applicato e verificato su Stripe.';
+      setPromoSuccess(okMsg);
+      setSubscriptionNotice(okMsg);
     } catch (err: any) {
-      setSubscriptionError(err?.message || 'Errore durante l\'applicazione del codice promozionale.');
+      setPromoError(err?.message || 'Errore durante l\'applicazione del codice promozionale.');
     } finally {
       setApplyingPromo(false);
     }
@@ -660,10 +907,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
         {/* Section 2: Abbonamento */}
         <div className="mt-7 pt-7 border-t border-slate-800/90 space-y-5 relative z-10">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            <span>Abbonamento</span>
-          </div>
 
           {user.isCoach ? (
             <div className="flex items-start gap-3.5">
@@ -795,12 +1038,16 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                       {!user.cancelAtPeriodEnd && (
                         <button
                           type="button"
-                          onClick={() => setShowCancelRenewalModal(true)}
-                          disabled={cancelingRenewal}
+                          onClick={handleOpenCancelPortal}
+                          disabled={cancelingRenewal || verifyingPortalReturn}
                           className="px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-amber-300 hover:text-amber-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
                         >
-                          <XCircle className="w-4 h-4 shrink-0" />
-                          <span>Annulla rinnovo</span>
+                          {cancelingRenewal ? (
+                            <RefreshCw className="w-4 h-4 shrink-0 animate-spin" />
+                          ) : (
+                            <XCircle className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{cancelingRenewal ? 'Apertura portale...' : 'Annulla rinnovo'}</span>
                         </button>
                       )}
                     </div>
@@ -855,7 +1102,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                         </span>
                         {user.laptGlutenFreeRedeemed && (
                           <span className="text-[11px] font-bold text-amber-300">
-                            LAPTGLUTENFREE già utilizzato su questo account
+                            Codice promozionale già utilizzato su questo account
                           </span>
                         )}
                       </div>
@@ -863,8 +1110,12 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                         <input
                           type="text"
                           value={promoCodeInput}
-                          onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-                          placeholder="Inserisci codice (es. LAPTGLUTENFREE)"
+                          onChange={(e) => {
+                            setPromoCodeInput(e.target.value.toUpperCase());
+                            if (promoError) setPromoError(null);
+                            if (promoSuccess) setPromoSuccess(null);
+                          }}
+                          placeholder="Inserisci un codice promozionale per il prossimo rinnovo"
                           maxLength={64}
                           disabled={applyingPromo}
                           className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-sky-400"
@@ -882,6 +1133,12 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                           <span>Applica codice</span>
                         </button>
                       </form>
+                      {promoError && (
+                        <p className="text-xs text-red-400 font-medium">{promoError}</p>
+                      )}
+                      {promoSuccess && (
+                        <p className="text-xs text-emerald-400 font-medium">{promoSuccess}</p>
+                      )}
                     </div>
                   )}
 
@@ -893,27 +1150,19 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
                   {user.pendingPlan && (
                     <div className="p-4 rounded-2xl bg-slate-950/75 border border-sky-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                      <div className="space-y-2 text-xs">
-                        <p className="font-bold text-sky-300 uppercase tracking-wider text-[11px]">
-                          Cambio piano programmato alla scadenza (nessun addebito anticipato)
+                      <div className="space-y-1.5 text-xs">
+                        <p className="font-black text-sky-300 text-sm">
+                          Cambio piano effettuato con successo!
                         </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-slate-300 tabular-nums">
-                          <span>
-                            Piano attuale: <strong className="text-white">{formatSubscriptionPlanName(currentPlan)}</strong>
-                          </span>
-                          <span>
-                            Scadenza piano attuale: <strong className="text-white">{endDateStr}</strong>
-                          </span>
-                          <span>
-                            Nuovo piano: <strong className="text-sky-300">{formatSubscriptionPlanName(user.pendingPlan)}</strong>
-                          </span>
-                          <span>
-                            Attivazione nuovo piano: <strong className="text-emerald-300">{formatDateIt(user.pendingPlanStartsAt || user.subscriptionPeriodEnd)}</strong>
-                          </span>
-                          <span className="sm:col-span-2">
-                            Importo alla data di attivazione: <strong className="text-sky-300">{user.nextChargeAmountUncertain || typeof user.pendingPlanAmount !== 'number' ? 'Importo da verificare' : formatEuroCents(user.pendingPlanAmount)}</strong>
-                          </span>
-                        </div>
+                        <p className="text-slate-200 leading-relaxed tabular-nums">
+                          Alla scadenza del <strong className="text-white">{formatShortPlanLabel(currentPlan)}</strong> (il <strong className="text-white">{formatDateShortIt(user.pendingPlanStartsAt || user.subscriptionPeriodEnd)}</strong>) si attiverà il <strong className="text-sky-300">{formatShortPlanLabel(user.pendingPlan)}</strong>
+                          {!user.nextChargeAmountUncertain && typeof user.pendingPlanAmount === 'number' ? (
+                            <>
+                              , con addebito di <strong className="text-sky-300">{formatCompactEuroCents(user.pendingPlanAmount)}</strong>
+                            </>
+                          ) : null}
+                          .
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -989,6 +1238,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 <span>Scegli il tuo abbonamento</span>
               </button>
             </div>
+          )}
+
+          {verifyingPortalReturn && (
+            <p className="text-xs text-sky-300 font-medium pt-3 border-t border-slate-800/90 flex items-center gap-2">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+              <span>Verifica dello stato aggiornato dell&apos;abbonamento su Stripe in corso...</span>
+            </p>
           )}
 
           {subscriptionNotice && (
@@ -1415,15 +1671,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         isSubmitting={switchingPlan}
         onConfirm={handleConfirmPlanSwitch}
         onClose={() => setConfirmSwitchTarget(null)}
-      />
-
-      <CancelRenewalConfirmModal
-        isOpen={showCancelRenewalModal}
-        currentPlan={user.subscriptionPlan}
-        currentPeriodEnd={user.subscriptionPeriodEnd}
-        isSubmitting={cancelingRenewal}
-        onConfirm={handleConfirmCancelRenewal}
-        onClose={() => setShowCancelRenewalModal(false)}
       />
 
     </div>

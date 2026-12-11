@@ -45,6 +45,7 @@ export const CustomRoutineBuilder: React.FC<CustomRoutineBuilderProps> = ({ onNa
   const isEn = language === 'en';
   const { startRoutineQueue } = useRoutineQueue();
   const {
+    user,
     customRoutines: savedRoutines,
     activeCustomRoutineId: selectedRoutineId,
     saveCustomRoutines,
@@ -67,6 +68,15 @@ export const CustomRoutineBuilder: React.FC<CustomRoutineBuilderProps> = ({ onNa
   const [routineErrorNotice, setRoutineErrorNotice] = useState<string | null>(null);
 
   const lastSyncedSignatureRef = useRef<string>(`${currentRoutine?.id}_${currentRoutine?.updatedAt}`);
+
+  useEffect(() => {
+    setShowAddModal(false);
+    setSelectedCategoryFilter('ALL');
+    setSearchQuery('');
+    setSaveSuccessNotice(false);
+    setRoutineErrorNotice(null);
+    lastSyncedSignatureRef.current = '';
+  }, [user?.id]);
 
   // Sync state when selectedRoutineId or cloud-hydrated currentRoutine changes
   useEffect(() => {

@@ -145,7 +145,9 @@ interface AuthContextType {
   ) => Promise<boolean>;
   resetPassword: (email: string) => Promise<void>;
   refreshSubscriptionStatus: (forceTokenRefresh?: boolean) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  isLoggingOut: boolean;
+  isLogoutTransitionActive: boolean;
   updateUser: (updates: Partial<UserAccount>) => void;
   sendConfirmationEmail: () => Promise<void>;
   verifyEmail: () => Promise<boolean>;
@@ -364,8 +366,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Never initialize authenticated user from unscoped localStorage; wait for Firebase Auth onAuthStateChanged
   const [user, setUser] = useState<UserAccount | null>(null);
+  const userRef = useRef<UserAccount | null>(null);
+  userRef.current = user;
   const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
   const isAuthReadyRef = useRef<boolean>(false);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+  const [isLogoutTransitionActive, setIsLogoutTransitionActive] = useState<boolean>(false);
+  const logoutVisualTimerRef = useRef<number | null>(null);
+
+  const clearLogoutVisualTransition = () => {
+    if (logoutVisualTimerRef.current !== null) {
+      window.clearTimeout(logoutVisualTimerRef.current);
+      logoutVisualTimerRef.current = null;
+    }
+    setIsLogoutTransitionActive(false);
+  };
+
+  const startLogoutVisualTransition = () => {
+    if (logoutVisualTimerRef.current !== null) {
+      window.clearTimeout(logoutVisualTimerRef.current);
+    }
+    setIsLogoutTransitionActive(true);
+    logoutVisualTimerRef.current = window.setTimeout(() => {
+      logoutVisualTimerRef.current = null;
+      setIsLogoutTransitionActive(false);
+    }, 600);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (logoutVisualTimerRef.current !== null) {
+        window.clearTimeout(logoutVisualTimerRef.current);
+        logoutVisualTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const updateAuthReady = (ready: boolean) => {
     isAuthReadyRef.current = ready;
@@ -378,12 +413,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isCloudHydrated, setIsCloudHydrated] = useState<boolean>(false);
   const isCloudHydratedRef = useRef<boolean>(false);
   const isHydratingLanguageRef = useRef<boolean>(false);
+  const authEpochRef = useRef<number>(0);
   const hydrationSeqRef = useRef<number>(0);
   const activeUidRef = useRef<string | null>(null);
   const pendingExplicitAuthFlowRef = useRef<boolean>(false);
+  const logoutInFlightPromiseRef = useRef<Promise<void> | null>(null);
+  const tabIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `tab_${Date.now()}_${Math.random().toString(36).slice(2)}`
+  );
+  const authBroadcastChannelRef = useRef<BroadcastChannel | null>(null);
   const inFlightHydrationRef = useRef<{
     uid: string;
     seq: number;
+    epoch: number;
     hasHints: boolean;
     promise: Promise<UserAccount>;
   } | null>(null);
@@ -405,6 +449,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   const [subscriptionModalMessage, setSubscriptionModalMessage] = useState<string | null>(null);
+
+  const notifyOtherTabs = (expectedUid: string | null) => {
+    try {
+      authBroadcastChannelRef.current?.postMessage({
+        type: 'AUTH_SESSION_CHANGED',
+        expectedUid,
+        originTabId: tabIdRef.current,
+        ts: Date.now(),
+      });
+    } catch {}
+  };
 
   const openSubscriptionModal = (message?: string) => {
     setSubscriptionModalMessage(message || null);
@@ -512,9 +567,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     const targetUid = fbUser.uid;
+    const epochAtStart = authEpochRef.current;
     const seqAtStart = hydrationSeqRef.current;
     const nextState = await fetchVerifiedServerStatus(fbUser, forceTokenRefresh);
     if (
+      epochAtStart !== authEpochRef.current ||
       seqAtStart !== hydrationSeqRef.current ||
       activeUidRef.current !== targetUid ||
       auth.currentUser?.uid !== targetUid
@@ -605,10 +662,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveCustomRoutineIdState(blankRoutine.id);
     setPreferredNotationState('latin');
     setRecordings([]);
+    setLastRegistrationNotification(null);
+    setIsSubscriptionModalOpen(false);
+    setSubscriptionModalMessage(null);
   };
 
-  const isHydrationCurrent = (seq: number, uid: string): boolean => {
+  const isHydrationCurrent = (seq: number, uid: string, epoch: number): boolean => {
     return (
+      epoch === authEpochRef.current &&
       seq === hydrationSeqRef.current &&
       activeUidRef.current === uid &&
       auth.currentUser?.uid === uid
@@ -628,11 +689,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<UserAccount> => {
     const uid = fbUser.uid;
     const hasHints = Boolean(hints);
+    const epochAtStart = authEpochRef.current;
 
-    // Deduplicate concurrent hydrations for the same UID so login flows and onAuthStateChanged never race
+    // Deduplicate concurrent hydrations for the same UID & epoch so login flows and onAuthStateChanged never race
     if (
       inFlightHydrationRef.current &&
       inFlightHydrationRef.current.uid === uid &&
+      inFlightHydrationRef.current.epoch === epochAtStart &&
       (!hasHints || inFlightHydrationRef.current.hasHints)
     ) {
       return inFlightHydrationRef.current.promise;
@@ -678,7 +741,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (db) {
           const userRef = doc(db, 'users', uid);
           const snap = await getDoc(userRef);
-          if (!isHydrationCurrent(seq, uid)) {
+          if (!isHydrationCurrent(seq, uid, epochAtStart)) {
             return {
               id: uid,
               name: fbUser.displayName || 'Utente Echora',
@@ -700,7 +763,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (err) {
         cloudReadFailed = true;
-        if (!isHydrationCurrent(seq, uid)) {
+        if (!isHydrationCurrent(seq, uid, epochAtStart)) {
           return {
             id: uid,
             name: fbUser.displayName || 'Utente Echora',
@@ -716,7 +779,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         handleFirestoreError(err, OperationType.GET, `users/${uid}`);
       }
 
-      if (!isHydrationCurrent(seq, uid)) {
+      if (!isHydrationCurrent(seq, uid, epochAtStart)) {
         return {
           id: uid,
           name: fbUser.displayName || 'Utente Echora',
@@ -805,7 +868,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Server-side cryptographic verification of subscription status & Coach authorization
       // CRITICAL: Never mutate serverAuthState or user before verifying seq & active UID match
       const verifiedServer = await fetchVerifiedServerStatus(fbUser, false);
-      if (!isHydrationCurrent(seq, uid)) {
+      if (!isHydrationCurrent(seq, uid, epochAtStart)) {
         return {
           id: uid,
           name: fbUser.displayName || 'Utente Echora',
@@ -870,7 +933,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         laptGlutenFreePendingCheckout: verifiedServer.laptGlutenFreePendingCheckout,
       };
 
-      if (!isHydrationCurrent(seq, uid)) {
+      if (!isHydrationCurrent(seq, uid, epochAtStart)) {
         return profile;
       }
 
@@ -886,7 +949,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isHydratingLanguageRef.current = true;
         setLanguage(mergedLanguage);
         setTimeout(() => {
-          if (isHydrationCurrent(seq, uid)) {
+          if (isHydrationCurrent(seq, uid, epochAtStart)) {
             isHydratingLanguageRef.current = false;
           }
         }, 0);
@@ -917,7 +980,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       updateAuthReady(true);
 
-      if (cloudReadFailed || !isHydrationCurrent(seq, uid)) {
+      if (cloudReadFailed || !isHydrationCurrent(seq, uid, epochAtStart)) {
         return profile;
       }
 
@@ -974,15 +1037,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         inFlightHydrationRef.current = null;
       }
     });
-    inFlightHydrationRef.current = { uid, seq, hasHints, promise };
+    inFlightHydrationRef.current = { uid, seq, epoch: epochAtStart, hasHints, promise };
     return promise;
   };
 
   useEffect(() => {
+    let mounted = true;
+    let recheckTimerId: number | undefined;
+
     const unsubscribe = onAuthStateChanged(auth, async (fbUser: FirebaseUser | null) => {
+      if (!mounted) return;
+
       if (fbUser) {
+        clearLogoutVisualTransition();
         const uidChanged = activeUidRef.current !== fbUser.uid;
-        if (uidChanged) {
+        if (uidChanged && !pendingExplicitAuthFlowRef.current) {
+          authEpochRef.current += 1;
           hydrationSeqRef.current += 1;
           updateAuthReady(false);
           resetSessionUiState();
@@ -992,10 +1062,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
         await hydrateAndSyncUser(fbUser);
-        if (activeUidRef.current === fbUser.uid && auth.currentUser?.uid === fbUser.uid) {
+        if (
+          mounted &&
+          activeUidRef.current === fbUser.uid &&
+          auth.currentUser?.uid === fbUser.uid &&
+          !pendingExplicitAuthFlowRef.current
+        ) {
           updateAuthReady(true);
         }
       } else {
+        if (pendingExplicitAuthFlowRef.current) {
+          // Explicit login is actively starting/in-flight; clear old UID state without flipping isAuthReady early
+          if (activeUidRef.current !== null || userRef.current !== null) {
+            activeUidRef.current = null;
+            inFlightHydrationRef.current = null;
+            resetSessionUiState();
+          }
+          return;
+        }
+
+        if (logoutInFlightPromiseRef.current) {
+          // Local logout() in this tab already incremented epoch & is handling completion safely
+          return;
+        }
+
+        const hadActiveUser = activeUidRef.current !== null || userRef.current !== null;
+        if (hadActiveUser) {
+          authEpochRef.current += 1;
+          setIsAuthModalOpen(false);
+        }
         hydrationSeqRef.current += 1;
         activeUidRef.current = null;
         inFlightHydrationRef.current = null;
@@ -1005,7 +1100,94 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    return () => unsubscribe();
+    // Cross-tab notification channel (strictly notification-only; verifies live Firebase auth.currentUser, never calls signOut)
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        bc = new BroadcastChannel('echora_auth_sync');
+        authBroadcastChannelRef.current = bc;
+
+        const verifyActualFirebaseState = async (
+          expectedUid: string | null,
+          allowFollowUpCheck: boolean
+        ) => {
+          if (!mounted) return;
+          if (typeof (auth as any).authStateReady === 'function') {
+            await (auth as any).authStateReady().catch(() => {});
+          }
+          if (!mounted || pendingExplicitAuthFlowRef.current || logoutInFlightPromiseRef.current) {
+            return;
+          }
+
+          const currentFbUser = auth.currentUser;
+          if (!currentFbUser) {
+            if (activeUidRef.current !== null || userRef.current !== null) {
+              authEpochRef.current += 1;
+              hydrationSeqRef.current += 1;
+              activeUidRef.current = null;
+              inFlightHydrationRef.current = null;
+              setIsAuthModalOpen(false);
+              resetSessionUiState();
+              clearUnscopedLocalKeys();
+              updateAuthReady(true);
+            }
+            return;
+          }
+
+          if (currentFbUser.uid !== activeUidRef.current) {
+            if (inFlightHydrationRef.current?.uid === currentFbUser.uid) {
+              return;
+            }
+            authEpochRef.current += 1;
+            await hydrateAndSyncUser(currentFbUser);
+            return;
+          }
+
+          if (allowFollowUpCheck && expectedUid !== currentFbUser.uid) {
+            if (recheckTimerId !== undefined) {
+              window.clearTimeout(recheckTimerId);
+            }
+            recheckTimerId = window.setTimeout(() => {
+              void verifyActualFirebaseState(expectedUid, false);
+            }, 350);
+          }
+        };
+
+        bc.onmessage = (event: MessageEvent) => {
+          const msg = event?.data;
+          if (
+            !msg ||
+            msg.type !== 'AUTH_SESSION_CHANGED' ||
+            msg.originTabId === tabIdRef.current
+          ) {
+            return;
+          }
+          void verifyActualFirebaseState(
+            typeof msg.expectedUid === 'string' ? msg.expectedUid : null,
+            true
+          );
+        };
+      } catch {
+        bc = null;
+        authBroadcastChannelRef.current = null;
+      }
+    }
+
+    return () => {
+      mounted = false;
+      if (recheckTimerId !== undefined) {
+        window.clearTimeout(recheckTimerId);
+      }
+      unsubscribe();
+      if (bc) {
+        try {
+          bc.close();
+        } catch {}
+      }
+      if (authBroadcastChannelRef.current === bc) {
+        authBroadcastChannelRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -1233,6 +1415,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const openAuthModal = (mode: 'login' | 'signup' = 'login') => {
+    clearLogoutVisualTransition();
     setAuthMode(mode);
     setIsAuthModalOpen(true);
   };
@@ -1298,13 +1481,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLastRegistrationNotification('Il tuo indirizzo email è già verificato.');
       return;
     }
+    const epochAtStart = authEpochRef.current;
+    const uidAtStart = fbUser.uid;
     try {
       await sendEmailVerification(fbUser);
+      if (
+        authEpochRef.current !== epochAtStart ||
+        activeUidRef.current !== uidAtStart ||
+        auth.currentUser?.uid !== uidAtStart
+      ) {
+        return;
+      }
       updateUser({ confirmationEmailSent: true });
       setLastRegistrationNotification(
         `Email di verifica inviata a ${fbUser.email || user.email}. Clicca sul link ricevuto nella tua casella di posta e poi premi "Ho verificato".`
       );
     } catch (err: any) {
+      if (authEpochRef.current !== epochAtStart || activeUidRef.current !== uidAtStart) {
+        return;
+      }
       if (err?.code === 'auth/too-many-requests') {
         setLastRegistrationNotification('Email di verifica già inviata di recente. Attendi qualche minuto prima di richiederne un\'altra.');
       } else {
@@ -1316,11 +1511,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const verifyEmail = async (): Promise<boolean> => {
     const fbUser = auth.currentUser;
     if (!fbUser || !user) return false;
+    const epochAtStart = authEpochRef.current;
+    const uidAtStart = fbUser.uid;
     try {
       await fbUser.reload();
+      if (
+        authEpochRef.current !== epochAtStart ||
+        activeUidRef.current !== uidAtStart ||
+        auth.currentUser?.uid !== uidAtStart
+      ) {
+        return false;
+      }
       if (fbUser.emailVerified) {
         await fbUser.getIdToken(true);
+        if (
+          authEpochRef.current !== epochAtStart ||
+          activeUidRef.current !== uidAtStart ||
+          auth.currentUser?.uid !== uidAtStart
+        ) {
+          return false;
+        }
         await refreshSubscriptionStatus(true);
+        if (
+          authEpochRef.current !== epochAtStart ||
+          activeUidRef.current !== uidAtStart ||
+          auth.currentUser?.uid !== uidAtStart
+        ) {
+          return false;
+        }
         setLastRegistrationNotification(
           `Email ${fbUser.email || user.email} verificata con successo!`
         );
@@ -1347,17 +1565,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let hydrationCompleted = false;
+    const myAuthEpoch = ++authEpochRef.current;
+    setIsLoggingOut(false);
+    clearLogoutVisualTransition();
     pendingExplicitAuthFlowRef.current = true;
+    hydrationSeqRef.current += 1;
+    inFlightHydrationRef.current = null;
     if (activeUidRef.current) {
-      hydrationSeqRef.current += 1;
-      inFlightHydrationRef.current = null;
       activeUidRef.current = null;
       updateAuthReady(false);
       resetSessionUiState();
     }
     try {
+      if (logoutInFlightPromiseRef.current) {
+        await logoutInFlightPromiseRef.current.catch(() => {});
+      }
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       const res = await signInWithEmailAndPassword(auth, cleanEmail, pass);
       const fbUser = res.user;
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
 
       const parts = cleanEmail.split('@')[0].split('.');
       const first = parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : 'Cantante';
@@ -1370,19 +1600,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: cleanEmail,
         provider: 'email',
       });
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       hydrationCompleted = true;
+      notifyOtherTabs(fbUser.uid);
       closeAuthModal();
       return true;
     } catch (err) {
       console.error('Firebase email login failed:', err);
       throw err;
     } finally {
-      pendingExplicitAuthFlowRef.current = false;
-      if (!hydrationCompleted) {
-        if (auth.currentUser) {
-          void hydrateAndSyncUser(auth.currentUser);
-        } else {
-          updateAuthReady(true);
+      if (authEpochRef.current === myAuthEpoch) {
+        pendingExplicitAuthFlowRef.current = false;
+        if (!hydrationCompleted) {
+          if (auth.currentUser) {
+            void hydrateAndSyncUser(auth.currentUser);
+          } else {
+            updateAuthReady(true);
+          }
         }
       }
     }
@@ -1416,19 +1652,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fullName = `${firstCheck.cleaned} ${lastCheck.cleaned}`;
 
     let hydrationCompleted = false;
+    const myAuthEpoch = ++authEpochRef.current;
+    setIsLoggingOut(false);
+    clearLogoutVisualTransition();
     pendingExplicitAuthFlowRef.current = true;
+    hydrationSeqRef.current += 1;
+    inFlightHydrationRef.current = null;
     if (activeUidRef.current) {
-      hydrationSeqRef.current += 1;
-      inFlightHydrationRef.current = null;
       activeUidRef.current = null;
       updateAuthReady(false);
       resetSessionUiState();
     }
     try {
+      if (logoutInFlightPromiseRef.current) {
+        await logoutInFlightPromiseRef.current.catch(() => {});
+      }
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       const res = await createUserWithEmailAndPassword(auth, cleanEmail, pass);
       const fbUser = res.user;
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       await updateProfile(fbUser, { displayName: fullName });
       await sendEmailVerification(fbUser).catch(() => null);
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
 
       pendingExplicitAuthFlowRef.current = false;
       await hydrateAndSyncUser(fbUser, {
@@ -1438,7 +1689,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         vocalLevel: safeVocalLevel,
         provider: 'email',
       });
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       hydrationCompleted = true;
+      notifyOtherTabs(fbUser.uid);
       setLastRegistrationNotification(
         `Account creato con successo! Ti abbiamo inviato un'email di verifica all'indirizzo ${cleanEmail}.`
       );
@@ -1448,12 +1703,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Firebase signup error:', err);
       throw err;
     } finally {
-      pendingExplicitAuthFlowRef.current = false;
-      if (!hydrationCompleted) {
-        if (auth.currentUser) {
-          void hydrateAndSyncUser(auth.currentUser);
-        } else {
-          updateAuthReady(true);
+      if (authEpochRef.current === myAuthEpoch) {
+        pendingExplicitAuthFlowRef.current = false;
+        if (!hydrationCompleted) {
+          if (auth.currentUser) {
+            void hydrateAndSyncUser(auth.currentUser);
+          } else {
+            updateAuthReady(true);
+          }
         }
       }
     }
@@ -1473,18 +1730,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     googleEmail?: string
   ): Promise<boolean> => {
     let hydrationCompleted = false;
+    const myAuthEpoch = ++authEpochRef.current;
+    setIsLoggingOut(false);
+    clearLogoutVisualTransition();
     pendingExplicitAuthFlowRef.current = true;
+    hydrationSeqRef.current += 1;
+    inFlightHydrationRef.current = null;
     if (activeUidRef.current) {
-      hydrationSeqRef.current += 1;
-      inFlightHydrationRef.current = null;
       activeUidRef.current = null;
       updateAuthReady(false);
       resetSessionUiState();
     }
     try {
+      if (logoutInFlightPromiseRef.current) {
+        await logoutInFlightPromiseRef.current.catch(() => {});
+      }
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       googleProvider.setCustomParameters({ prompt: 'select_account' });
       const result = await signInWithPopup(auth, googleProvider);
       const fbUser = result.user;
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
 
       const fullName =
         fbUser.displayName || `${customFirstName || 'Utente'} ${customLastName || 'Google'}`.trim();
@@ -1499,7 +1768,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: fbUser.email || googleEmail || '',
         provider: 'google',
       });
+      if (authEpochRef.current !== myAuthEpoch) {
+        return false;
+      }
       hydrationCompleted = true;
+      notifyOtherTabs(fbUser.uid);
 
       setLastRegistrationNotification(
         `Autenticazione Google completata con successo per ${profile.name}!`
@@ -1510,31 +1783,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Google login error:', err);
       throw err;
     } finally {
-      pendingExplicitAuthFlowRef.current = false;
-      if (!hydrationCompleted) {
-        if (auth.currentUser) {
-          void hydrateAndSyncUser(auth.currentUser);
-        } else {
-          updateAuthReady(true);
+      if (authEpochRef.current === myAuthEpoch) {
+        pendingExplicitAuthFlowRef.current = false;
+        if (!hydrationCompleted) {
+          if (auth.currentUser) {
+            void hydrateAndSyncUser(auth.currentUser);
+          } else {
+            updateAuthReady(true);
+          }
         }
       }
     }
   };
 
   const logout = async () => {
+    if (logoutInFlightPromiseRef.current) {
+      return logoutInFlightPromiseRef.current;
+    }
+
+    const logoutEpoch = ++authEpochRef.current;
     hydrationSeqRef.current += 1;
     activeUidRef.current = null;
     inFlightHydrationRef.current = null;
     pendingExplicitAuthFlowRef.current = false;
+    setIsLoggingOut(true);
+    startLogoutVisualTransition();
+    setIsAuthModalOpen(false);
     resetSessionUiState();
-    try {
-      await signOut(auth);
-    } catch (e) {
-      console.error('Signout error:', e);
-    }
-    setLastRegistrationNotification(null);
-    clearUnscopedLocalKeys();
-    updateAuthReady(true);
+
+    const runLogout = (async () => {
+      try {
+        await signOut(auth);
+      } catch (e) {
+        console.error('Signout error:', e);
+      }
+      // If a newer login/auth operation started while signOut was resolving, bail out without mutating state
+      if (authEpochRef.current !== logoutEpoch) {
+        return;
+      }
+      clearUnscopedLocalKeys();
+      updateAuthReady(true);
+      notifyOtherTabs(null);
+    })().finally(() => {
+      if (logoutInFlightPromiseRef.current === runLogout) {
+        logoutInFlightPromiseRef.current = null;
+      }
+      if (authEpochRef.current === logoutEpoch) {
+        setIsLoggingOut(false);
+      }
+    });
+
+    logoutInFlightPromiseRef.current = runLogout;
+    return runLogout;
   };
 
   return (
@@ -1569,6 +1869,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPassword,
         refreshSubscriptionStatus,
         logout,
+        isLoggingOut,
+        isLogoutTransitionActive,
         updateUser,
         sendConfirmationEmail,
         verifyEmail,

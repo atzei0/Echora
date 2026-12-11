@@ -25,6 +25,9 @@ import {
   formatPlanPriceLabel,
   formatEuroCents,
   formatDateIt,
+  formatDateShortIt,
+  formatShortPlanLabel,
+  formatCompactEuroCents,
 } from './SubscriptionModals';
 
 type PlanType = 'monthly' | 'annual';
@@ -79,6 +82,25 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const verifiedSessionHandledRef = useRef<string | null>(null);
 
   useEffect(() => {
+    setLoadingPlan(null);
+    setConfirmSwitchTarget(null);
+    setCancelingPending(false);
+    setOpeningPortal(false);
+    setCheckoutError(null);
+    setCheckoutIdentityError(null);
+    setActionSuccessMessage(null);
+    setVerifyingCheckout(false);
+    setCheckoutVerifiedSuccess(false);
+    setPendingLoginForCheckout(false);
+    setPromoCodeInput('');
+    setApplyingPromo(false);
+    setReleasingPromoCheckout(false);
+    setPromoError(null);
+    setPromoSuccess(null);
+    verifiedSessionHandledRef.current = null;
+  }, [user?.id]);
+
+  useEffect(() => {
     if (!checkoutReturnInfo || !isAuthReady) return;
 
     if (checkoutReturnInfo.status === 'cancelled') {
@@ -129,6 +151,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     verifiedSessionHandledRef.current = verificationKey;
     setPendingLoginForCheckout(false);
 
+    let cancelled = false;
+    let completed = false;
+
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
     const verifyCheckoutOwnershipAndActivate = async () => {
       setVerifyingCheckout(true);
       setCheckoutError(null);
@@ -154,78 +181,226 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
           setCheckoutIdentityError(
             `Errore di sicurezza: il pagamento è stato avviato con un account diverso (${localBinding.email || localBinding.uid}) rispetto all'utente attualmente autenticato (${user.email}). La procedura è stata bloccata per proteggere l'isolamento degli account.`
           );
+          completed = true;
           onClearCheckoutReturn?.();
           return;
         }
 
-        // 2. Verifica crittografica lato server su Stripe (confronto UID autenticato vs client_reference_id/metadata)
-        const token = await auth.currentUser?.getIdToken(true);
+        // 2. Verifica crittografica lato server su Stripe con retry limitati solo per errori temporanei o 5xx
+        let token = await auth.currentUser?.getIdToken(true);
         if (!token) {
           setCheckoutIdentityError(
             'Sessione di autenticazione non valida. Effettua nuovamente il login con il tuo account.'
           );
+          completed = true;
           return;
         }
 
-        const res = await fetch(
-          `/api/verify-checkout-session?session_id=${encodeURIComponent(sessionId)}`,
-          {
-            method: 'GET',
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        const MAX_VERIFY_ATTEMPTS = 4;
+        const RETRY_DELAYS_MS = [1200, 2000, 3000];
+        let lastErrorMessage: string | null = null;
+        let canFallbackToStatusEndpoint = false;
+
+        for (let attempt = 0; attempt < MAX_VERIFY_ATTEMPTS; attempt++) {
+          if (cancelled) return;
+
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 12000);
+          let res: Response | null = null;
+          let data: any = null;
+
+          try {
+            res = await fetch(
+              `/api/verify-checkout-session?session_id=${encodeURIComponent(sessionId)}`,
+              {
+                method: 'GET',
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+                signal: controller.signal,
+              }
+            );
+            try {
+              data = await res.json();
+            } catch {
+              data = null;
+            }
+          } catch {
+            res = null;
+            data = null;
+          } finally {
+            clearTimeout(timeoutId);
           }
-        );
 
-        const data = await res.json();
+          if (cancelled) return;
 
-        if (!res.ok || data.verified !== true) {
+          // Blocco di sicurezza 403 / mismatch identità: MAI ritentare e MAI aggirare con fallback
           if (
-            res.status === 403 ||
-            data?.errorCode === 'CHECKOUT_IDENTITY_MISMATCH' ||
-            data?.errorCode === 'CHECKOUT_IDENTITY_MISSING'
+            res &&
+            (res.status === 403 ||
+              data?.errorCode === 'CHECKOUT_IDENTITY_MISMATCH' ||
+              data?.errorCode === 'CHECKOUT_IDENTITY_MISSING')
           ) {
             setCheckoutIdentityError(
               data?.error ||
                 'Errore di sicurezza: questa sessione di pagamento appartiene a un altro account. Nessun abbonamento è stato associato.'
             );
-          } else {
-            setCheckoutError(
-              data?.error || 'Impossibile verificare la sessione di pagamento su Stripe.'
-            );
+            completed = true;
+            onClearCheckoutReturn?.();
+            return;
           }
-          onClearCheckoutReturn?.();
-          return;
+
+          // Verifica stretta dei dati attendibili restituiti da Stripe (non basta HTTP 200)
+          const isSettledPayment =
+            data?.paymentStatus === 'paid' || data?.paymentStatus === 'no_payment_required';
+          const isActiveSubscription =
+            data?.subscriptionStatus === 'active' || data?.subscriptionStatus === 'trialing';
+
+          if (res?.ok && res.status !== 202 && data?.verified === true && isSettledPayment && isActiveSubscription) {
+            try {
+              sessionStorage.removeItem(CHECKOUT_BINDING_KEY);
+            } catch {}
+
+            await refreshSubscriptionStatus(true);
+            if (cancelled) return;
+
+            if (auth.currentUser?.uid !== user.id) {
+              setCheckoutIdentityError(
+                'Cambio account rilevato durante la verifica del pagamento. Operazione interrotta.'
+              );
+              completed = true;
+              onClearCheckoutReturn?.();
+              return;
+            }
+
+            setCheckoutVerifiedSuccess(true);
+            setActionSuccessMessage(
+              `${formatSubscriptionPlanName(data.subscriptionPlan)} attivato e verificato per ${user.email}.`
+            );
+            completed = true;
+            onClearCheckoutReturn?.();
+            return;
+          }
+
+          // Errore definitivo non ritentabile (4xx non-408/429 con retryable !== true)
+          const isNonRetryableClientError =
+            Boolean(res) &&
+            res!.status >= 400 &&
+            res!.status < 500 &&
+            res!.status !== 408 &&
+            res!.status !== 429 &&
+            data?.retryable !== true;
+
+          if (isNonRetryableClientError) {
+            lastErrorMessage =
+              data?.error || 'Impossibile completare la verifica della sessione di pagamento.';
+            // Solo se non è un rifiuto esplicito di pagamento non completato o sessione invalida
+            canFallbackToStatusEndpoint =
+              res!.status !== 401 &&
+              data?.errorCode !== 'PAYMENT_NOT_COMPLETED' &&
+              data?.errorCode !== 'INVALID_SESSION_ID' &&
+              data?.errorCode !== 'CHECKOUT_SESSION_INVALID';
+            break;
+          }
+
+          // Errore temporaneo, pending (202), 5xx, 408, 429 o rete: ritenta con backoff limitato
+          canFallbackToStatusEndpoint = true;
+          lastErrorMessage =
+            data?.error || 'Verifica temporaneamente non riuscita.';
+
+          if (attempt < MAX_VERIFY_ATTEMPTS - 1) {
+            await sleep(RETRY_DELAYS_MS[attempt] ?? 2500);
+            if (cancelled) return;
+            const refreshedToken = await auth.currentUser?.getIdToken(false).catch(() => null);
+            if (refreshedToken) {
+              token = refreshedToken;
+            }
+          }
         }
 
-        try {
-          sessionStorage.removeItem(CHECKOUT_BINDING_KEY);
-        } catch {}
+        if (cancelled) return;
 
-        await refreshSubscriptionStatus(true);
-        if (auth.currentUser?.uid !== user.id) {
-          setCheckoutIdentityError(
-            'Cambio account rilevato durante la verifica del pagamento. Operazione interrotta.'
-          );
-          onClearCheckoutReturn?.();
-          return;
+        // 3. Prima di mostrare un errore definitivo, verifica /api/subscription-status con conferma live Stripe
+        if (canFallbackToStatusEndpoint) {
+          try {
+            const freshToken = await auth.currentUser?.getIdToken(true);
+            if (freshToken && !cancelled) {
+              const statusRes = await fetch('/api/subscription-status', {
+                method: 'GET',
+                headers: {
+                  Authorization: `Bearer ${freshToken}`,
+                },
+              });
+              const statusData = await statusRes.json().catch(() => null);
+              if (cancelled) return;
+
+              const isVerifiedLiveActive =
+                statusRes.ok &&
+                statusData?.stripeVerified === true &&
+                statusData?.isPremium === true &&
+                (statusData?.subscriptionStatus === 'active' ||
+                  statusData?.subscriptionStatus === 'trialing');
+
+              if (isVerifiedLiveActive) {
+                try {
+                  sessionStorage.removeItem(CHECKOUT_BINDING_KEY);
+                } catch {}
+
+                await refreshSubscriptionStatus(true);
+                if (cancelled) return;
+
+                if (auth.currentUser?.uid !== user.id) {
+                  setCheckoutIdentityError(
+                    'Cambio account rilevato durante la verifica del pagamento. Operazione interrotta.'
+                  );
+                  completed = true;
+                  onClearCheckoutReturn?.();
+                  return;
+                }
+
+                setCheckoutVerifiedSuccess(true);
+                setActionSuccessMessage(
+                  `${formatSubscriptionPlanName(statusData.subscriptionPlan)} attivato e verificato per ${user.email}.`
+                );
+                completed = true;
+                onClearCheckoutReturn?.();
+                return;
+              }
+            }
+          } catch {}
         }
-        setCheckoutVerifiedSuccess(true);
-        setActionSuccessMessage(
-          `${formatSubscriptionPlanName(data.subscriptionPlan)} attivato e verificato per ${user.email}.`
+
+        if (cancelled) return;
+
+        setCheckoutError(
+          lastErrorMessage ||
+            'Non è stato ancora possibile confermare l’attivazione dell’abbonamento. Se il pagamento è andato a buon fine, ricarica la pagina tra qualche istante.'
         );
+        completed = true;
         onClearCheckoutReturn?.();
       } catch (err: any) {
+        if (cancelled) return;
         console.error('Errore verifica ritorno Checkout:', err);
         setCheckoutError(
           err?.message || 'Errore durante la verifica della sessione di pagamento.'
         );
+        completed = true;
+        onClearCheckoutReturn?.();
       } finally {
-        setVerifyingCheckout(false);
+        if (!cancelled) {
+          setVerifyingCheckout(false);
+        }
       }
     };
 
     verifyCheckoutOwnershipAndActivate();
+
+    return () => {
+      cancelled = true;
+      if (!completed && verifiedSessionHandledRef.current === verificationKey) {
+        verifiedSessionHandledRef.current = null;
+      }
+    };
   }, [checkoutReturnInfo, isAuthReady, user?.id]);
 
   const handleInitiateCheckout = async (plan: PlanType) => {
@@ -258,7 +433,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         throw new Error(data.error || 'Errore durante la creazione della sessione Stripe Checkout');
@@ -266,9 +441,16 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 
       if (data.scheduled) {
         await refreshSubscriptionStatus(true);
+        const pendingDateShort = formatDateShortIt(data.pendingPlanStartsAt || user.subscriptionPeriodEnd);
+        const currentShort = formatShortPlanLabel(data.currentPlan || user.subscriptionPlan);
+        const nextShort = formatShortPlanLabel(data.pendingPlan || plan);
+        const amountSuffix =
+          typeof data.pendingPlanAmount === 'number'
+            ? `, con addebito di ${formatCompactEuroCents(data.pendingPlanAmount)}`
+            : '';
         setActionSuccessMessage(
           data.message ||
-            `Cambio piano verso ${formatSubscriptionPlanName(data.pendingPlan)} programmato per il ${formatDateIt(data.pendingPlanStartsAt)}. Nessun addebito immediato.`
+            `Cambio piano effettuato con successo! Alla scadenza del ${currentShort} (il ${pendingDateShort}) si attiverà il ${nextShort}${amountSuffix}.`
         );
         return;
       }
@@ -339,9 +521,16 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 
       await refreshSubscriptionStatus(true);
       setConfirmSwitchTarget(null);
+      const pendingDateShort = formatDateShortIt(data.pendingPlanStartsAt || user.subscriptionPeriodEnd);
+      const currentShort = formatShortPlanLabel(data.currentPlan || user.subscriptionPlan);
+      const nextShort = formatShortPlanLabel(data.pendingPlan || newPlan);
+      const amountSuffix =
+        typeof data.pendingPlanAmount === 'number'
+          ? `, con addebito di ${formatCompactEuroCents(data.pendingPlanAmount)}`
+          : '';
       setActionSuccessMessage(
         data.message ||
-          `Cambio al piano ${formatSubscriptionPlanName(newPlan)} programmato con attivazione dal ${formatDateIt(data.pendingPlanStartsAt)}. Nessun addebito immediato.`
+          `Cambio piano effettuato con successo! Alla scadenza del ${currentShort} (il ${pendingDateShort}) si attiverà il ${nextShort}${amountSuffix}.`
       );
     } catch (err: any) {
       console.error('Errore programmazione cambio piano:', err);
@@ -464,16 +653,71 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         body: JSON.stringify({ code }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Impossibile applicare il codice promozionale.');
+        const errorCode = typeof data?.errorCode === 'string' ? data.errorCode : '';
+        if (errorCode === 'PROMO_ALREADY_REDEEMED') {
+          throw new Error(
+            data?.error || 'Codice promozionale già riscattato su questo account.'
+          );
+        }
+        if (
+          errorCode === 'PROMO_PLAN_NOT_ELIGIBLE' ||
+          errorCode === 'PROMO_COUPON_PRODUCT_MISMATCH' ||
+          errorCode === 'PROMO_DISCOUNT_MISMATCH' ||
+          errorCode === 'PROMO_INVALID_OR_INACTIVE' ||
+          errorCode === 'INVALID_PROMO_CODE' ||
+          errorCode === 'PROMO_CHECKOUT_IN_PROGRESS'
+        ) {
+          throw new Error(
+            data?.error || 'Codice promozionale non valido o non idoneo per questo abbonamento.'
+          );
+        }
+        if (
+          errorCode === 'PROMO_DISCOUNT_NOT_APPLIED' ||
+          errorCode === 'STRIPE_PROMO_REJECTED' ||
+          errorCode === 'PROMO_SERVER_UNAVAILABLE' ||
+          errorCode === 'SUBSCRIPTION_NOT_ACTIVE'
+        ) {
+          throw new Error(
+            data?.error ||
+              'Errore nell’applicazione dello sconto su Stripe. Nessun riscatto confermato.'
+          );
+        }
+        throw new Error(data?.error || 'Impossibile applicare il codice promozionale.');
+      }
+
+      const normalizedUpper = code.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      const isVerifiedSingleUse =
+        normalizedUpper !== 'LAPTGLUTENFREE' ||
+        (typeof data?.discountAppliedAmount === 'number' &&
+          data.discountAppliedAmount >= 500 &&
+          data?.nextChargeAmount === 0 &&
+          !data?.nextChargeAmountUncertain);
+
+      if (data?.applied !== true || data?.discountVerified !== true || !isVerifiedSingleUse) {
+        throw new Error(
+          data?.error ||
+            'Impossibile verificare l’effettiva applicazione dello sconto su Stripe. Nessun riscatto confermato.'
+        );
       }
 
       await refreshSubscriptionStatus(true);
       setPromoCodeInput('');
+      const verifiedDiscountText =
+        typeof data.discountAppliedAmount === 'number'
+          ? formatEuroCents(data.discountAppliedAmount)
+          : null;
+      const verifiedNextChargeText =
+        typeof data.nextChargeAmount === 'number'
+          ? formatEuroCents(data.nextChargeAmount)
+          : null;
       const okMsg =
-        data.message ||
-        'Codice promozionale applicato al prossimo rinnovo mensile.';
+        typeof data.message === 'string' && data.message.trim().length > 0
+          ? data.message
+          : verifiedDiscountText && verifiedNextChargeText
+            ? `Codice promozionale applicato e verificato su Stripe: sconto di ${verifiedDiscountText} confermato (prossimo addebito ${verifiedNextChargeText}).`
+            : 'Codice promozionale applicato e verificato su Stripe.';
       setPromoSuccess(okMsg);
       setActionSuccessMessage(okMsg);
     } catch (err: any) {
@@ -532,16 +776,18 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   );
 
   const nextChargeAmountDisplay = user?.cancelAtPeriodEnd
-    ? '0,00 € (rinnovo annullato)'
+    ? '0,00 €'
     : user?.nextChargeAmountUncertain
       ? 'Importo da verificare'
       : typeof user?.nextChargeAmount === 'number'
         ? formatEuroCents(user.nextChargeAmount)
         : 'Importo da verificare';
 
-  const nextChargeDateDisplay = user?.cancelAtPeriodEnd
-    ? 'Nessun altro addebito'
-    : formatDateIt(user?.nextChargeDate || user?.pendingPlanStartsAt || user?.subscriptionPeriodEnd);
+  const startDateShortStr = formatDateShortIt(user?.subscriptionPeriodStart);
+
+  const renewalDateShortDisplay = user?.cancelAtPeriodEnd
+    ? formatDateShortIt(user?.subscriptionPeriodEnd)
+    : formatDateShortIt(user?.nextChargeDate || user?.pendingPlanStartsAt || user?.subscriptionPeriodEnd);
 
   const currentPeriodEndStr = formatDateIt(user?.subscriptionPeriodEnd);
 
@@ -581,9 +827,9 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         <div className="p-6 rounded-3xl bg-blue-950/80 border border-blue-400/80 text-blue-100 shadow-2xl flex items-center gap-4">
           <RefreshCw className="w-6 h-6 text-cyan-400 animate-spin shrink-0" />
           <div>
-            <h3 className="text-lg font-black text-white">Verifica sessione Stripe in corso...</h3>
+            <h3 className="text-lg font-black text-white">Stiamo verificando il tuo abbonamento...</h3>
             <p className="text-xs text-blue-200">
-              Controlliamo l&apos;identità dell&apos;account e sincronizziamo il tuo abbonamento Echora con Firebase.
+              Attendere qualche istante mentre completiamo la conferma del pagamento.
             </p>
           </div>
         </div>
@@ -635,29 +881,27 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
                   <span>
                     {user?.cancelAtPeriodEnd
-                      ? 'Abbonamento Attivo — Rinnovo Automatico Annullato'
-                      : 'Abbonamento Verificato (Stripe / Firebase)'}
+                      ? 'Il tuo piano attuale — Rinnovo annullato'
+                      : 'Il tuo piano attuale'}
                   </span>
                 </div>
                 <h3 className="text-xl font-black text-white">
                   {formatSubscriptionPlanName(currentPlanKey)} ({formatPlanPriceLabel(currentPlanKey)})
                 </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2 text-xs text-emerald-200 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-2 text-xs text-emerald-200 pt-1 tabular-nums">
                   <div>
-                    <span className="text-emerald-300/80 block text-[11px]">Data di inizio</span>
-                    <strong className="text-white">{formatDateIt(user?.subscriptionPeriodStart)}</strong>
+                    <span className="text-emerald-300/80 block text-[11px]">Data inizio</span>
+                    <strong className="text-white">{startDateShortStr}</strong>
                   </div>
                   <div>
-                    <span className="text-emerald-300/80 block text-[11px]">Fine del periodo pagato</span>
-                    <strong className="text-white">{currentPeriodEndStr}</strong>
+                    <span className="text-emerald-300/80 block text-[11px]">
+                      {user?.cancelAtPeriodEnd ? 'Attivo fino al' : 'Rinnovo'}
+                    </span>
+                    <strong className="text-white">{renewalDateShortDisplay}</strong>
                   </div>
                   <div>
-                    <span className="text-emerald-300/80 block text-[11px]">Prossima data di addebito</span>
-                    <strong className="text-white">{nextChargeDateDisplay}</strong>
-                  </div>
-                  <div>
-                    <span className="text-emerald-300/80 block text-[11px]">Importo prossimo addebito</span>
+                    <span className="text-emerald-300/80 block text-[11px]">Addebito</span>
                     <strong className="text-white">{nextChargeAmountDisplay}</strong>
                   </div>
                 </div>
@@ -683,27 +927,19 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
             <div className="p-4 rounded-2xl bg-slate-950/75 border border-sky-400/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <Calendar className="w-5 h-5 text-sky-400 flex-shrink-0 mt-0.5" />
-                <div className="space-y-1.5 text-xs">
-                  <p className="font-black text-sky-300 uppercase tracking-wider text-[11px]">
-                    Cambio Piano Programmato alla Scadenza (Nessun Addebito Anticipato)
+                <div className="space-y-1 text-xs">
+                  <p className="font-black text-sky-300 text-sm">
+                    Cambio piano effettuato con successo!
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-slate-200">
-                    <span>
-                      Piano attuale attivo: <strong className="text-white">{formatSubscriptionPlanName(currentPlanKey)}</strong>
-                    </span>
-                    <span>
-                      Scadenza piano attuale: <strong className="text-white">{currentPeriodEndStr}</strong>
-                    </span>
-                    <span>
-                      Nuovo piano programmato: <strong className="text-sky-300">{formatSubscriptionPlanName(pendingPlanKey)}</strong>
-                    </span>
-                    <span>
-                      Data di attivazione nuovo piano: <strong className="text-emerald-300">{formatDateIt(user?.pendingPlanStartsAt || user?.subscriptionPeriodEnd)}</strong>
-                    </span>
-                    <span>
-                      Prossima data e importo addebito: <strong className="text-sky-300">{formatDateIt(user?.pendingPlanStartsAt || user?.subscriptionPeriodEnd)} • {user?.nextChargeAmountUncertain || typeof user?.pendingPlanAmount !== 'number' ? 'Importo da verificare' : formatEuroCents(user.pendingPlanAmount)}</strong>
-                    </span>
-                  </div>
+                  <p className="text-slate-200 leading-relaxed tabular-nums">
+                    Alla scadenza del <strong className="text-white">{formatShortPlanLabel(currentPlanKey)}</strong> (il <strong className="text-white">{formatDateShortIt(user?.pendingPlanStartsAt || user?.subscriptionPeriodEnd)}</strong>) si attiverà il <strong className="text-sky-300">{formatShortPlanLabel(pendingPlanKey)}</strong>
+                    {!user?.nextChargeAmountUncertain && typeof user?.pendingPlanAmount === 'number' ? (
+                      <>
+                        , con addebito di <strong className="text-sky-300">{formatCompactEuroCents(user.pendingPlanAmount)}</strong>
+                      </>
+                    ) : null}
+                    .
+                  </p>
                 </div>
               </div>
 
@@ -731,7 +967,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 </div>
                 {user?.laptGlutenFreeRedeemed && (
                   <span className="text-[11px] font-bold text-amber-300">
-                    LAPTGLUTENFREE già riscattato su questo account
+                    Codice promozionale già utilizzato su questo account
                   </span>
                 )}
               </div>
@@ -745,8 +981,9 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   onChange={(e) => {
                     setPromoCodeInput(e.target.value.toUpperCase());
                     if (promoError) setPromoError(null);
+                    if (promoSuccess) setPromoSuccess(null);
                   }}
-                  placeholder="Inserisci codice promozionale (es. LAPTGLUTENFREE)"
+                  placeholder="Inserisci un codice promozionale per il prossimo rinnovo"
                   maxLength={64}
                   disabled={applyingPromo}
                   className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-emerald-400"
@@ -785,7 +1022,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 Pagamento del Rinnovo o Cambio Piano Non Riuscito
               </h3>
               <p className="text-amber-200">
-                L&apos;ultimo addebito automatico su Stripe risulta non riuscito (stato: <strong>{user?.subscriptionStatus}</strong>).
+                L&apos;ultimo addebito automatico non è andato a buon fine (stato: <strong>{user?.subscriptionStatus}</strong>).
                 {pendingPlanKey
                   ? ` Il passaggio al piano ${formatSubscriptionPlanName(pendingPlanKey)} non è stato completato per mancato pagamento.`
                   : ''}
@@ -841,7 +1078,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 
         <div className="inline-flex items-center justify-center space-x-2 bg-sky-950/60 border border-sky-800/60 px-4 py-2 rounded-2xl text-sky-200 text-xs sm:text-sm font-semibold">
           <Zap className="w-4 h-4 text-amber-400 fill-amber-400 animate-pulse" />
-          <span>Paga in sicurezza con Stripe — Carta, PayPal e Klarna (Paga in 3 rate)</span>
+          <span>Pagamenti sicuri — Carta, PayPal e Klarna (Paga in 3 rate)</span>
         </div>
       </div>
 
@@ -951,7 +1188,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     </label>
                     {user?.laptGlutenFreeRedeemed && (
                       <span className="text-[10px] font-bold text-amber-300">
-                        LAPTGLUTENFREE già usato
+                        Codice promozionale già usato
                       </span>
                     )}
                   </div>
@@ -959,8 +1196,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     id="monthly-checkout-promo"
                     type="text"
                     value={promoCodeInput}
-                    onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Codice promozionale opzionale"
+                    onChange={(e) => {
+                      setPromoCodeInput(e.target.value.toUpperCase());
+                      if (checkoutError) setCheckoutError(null);
+                    }}
+                    placeholder="Inserisci un codice promozionale per il prossimo rinnovo"
                     maxLength={64}
                     disabled={loadingPlan === 'monthly'}
                     className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:border-sky-400"
@@ -1133,12 +1373,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       <div className="max-w-4xl mx-auto p-6 rounded-3xl bg-slate-900/80 border border-slate-800 text-center space-y-3 shadow-lg">
         <div className="flex items-center justify-center space-x-2 text-emerald-400 font-bold text-sm">
           <ShieldCheck className="w-5 h-5 text-emerald-400" />
-          <span>Infrastruttura di Pagamento Server-Authoritative conforme PCI-DSS</span>
+          <span>Pagamenti sicuri e protetti</span>
         </div>
         <p className="text-xs text-slate-400 leading-relaxed max-w-2xl mx-auto">
-          Tutti i pagamenti e gli abbonamenti vengono elaborati direttamente dai server sicuri di Stripe.
-          Echora non memorizza né ha accesso ai dati sensibili della tua carta.
-          Lo stato del tuo account viene sincronizzato in modo sicuro tramite Webhook direttamente nel database Firebase Firestore.
+          Tutti i pagamenti e i rinnovi vengono elaborati tramite sistemi certificati e crittografati.
+          Echora non memorizza né ha accesso ai dati della tua carta e mantiene il tuo abbonamento costantemente aggiornato in automatico.
         </p>
       </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, LogIn, LogOut, Home } from 'lucide-react';
+import { User, LogIn, LogOut, Home, RefreshCw } from 'lucide-react';
 import { NoteNotation, VocalRangeProfile } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -28,7 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { t } = useLanguage();
 
   const AccountNavButton: React.FC = () => {
-    const { user, openAuthModal, logout } = useAuth();
+    const { user, openAuthModal, logout, isLoggingOut } = useAuth();
 
     if (user) {
       const firstNameOnly = user.firstName || user.name.split(' ')[0] || user.name;
@@ -61,18 +61,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className={`w-px h-3.5 ${activeTab === 'profile' ? 'bg-slate-950/30' : 'bg-slate-700'} mx-0.5`} />
 
           <button
+            type="button"
+            disabled={isLoggingOut}
             onClick={(e) => {
               e.stopPropagation();
-              logout();
+              if (!isLoggingOut) {
+                void logout();
+              }
             }}
-            className={`p-1 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
               activeTab === 'profile'
                 ? 'text-slate-950/70 hover:text-slate-950 hover:bg-slate-950/10'
                 : 'text-slate-400 hover:text-red-400 hover:bg-slate-900/60'
             }`}
-            title="Esci dall'account"
+            title={isLoggingOut ? 'Disconnessione in corso...' : "Esci dall'account"}
+            aria-label={isLoggingOut ? 'Disconnessione in corso...' : "Esci dall'account"}
           >
-            <LogOut className="w-3.5 h-3.5" />
+            {isLoggingOut ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <LogOut className="w-3.5 h-3.5" />
+            )}
           </button>
         </div>
       );

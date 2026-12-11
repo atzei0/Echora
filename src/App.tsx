@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, useTransition } from 'react';
+import React, { useState, useEffect, useRef, Suspense, useTransition } from 'react';
 import { NoteNotation, PracticeSession, SavedRecording, VocalRangeProfile } from './types';
 import { Navbar } from './components/Navbar';
 import { StartHereView } from './components/StartHereView';
@@ -59,11 +59,26 @@ function parseStripeReturnFromLocation(): CheckoutReturnInfo | null {
   return null;
 }
 
+function parsePortalReturnFromLocation(): boolean {
+  try {
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const hashQueryIdx = hash.indexOf('?');
+    const hashParams = new URLSearchParams(hashQueryIdx >= 0 ? hash.slice(hashQueryIdx + 1) : '');
+    return hashParams.get('portal_return') === '1' || searchParams.get('portal_return') === '1';
+  } catch {
+    return false;
+  }
+}
+
 function MainApp() {
   const { t, language } = useLanguage();
   const {
     user,
     isAuthReady,
+    isLoggingOut,
+    isLogoutTransitionActive,
     vocalProfile,
     sessions,
     recordings,
@@ -80,6 +95,8 @@ function MainApp() {
   } = useAuth();
 
   const [minLogoElapsed, setMinLogoElapsed] = useState<boolean>(false);
+  const prevAuthUidRef = useRef<string | null>(null);
+  const hasInitializedSessionTabRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -142,16 +159,20 @@ function MainApp() {
   const [checkoutReturnInfo, setCheckoutReturnInfo] = useState<CheckoutReturnInfo | null>(() =>
     parseStripeReturnFromLocation()
   );
+  const [portalReturnPending, setPortalReturnPending] = useState<boolean>(() =>
+    parsePortalReturnFromLocation()
+  );
   const [activeTab, setActiveTab] = useState<string>(() => {
     const parsed = parseStripeReturnFromLocation();
     if (parsed) return 'pricing';
-    if (typeof window !== 'undefined' && window.location.hash === '#profile') return 'profile';
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#profile')) return 'profile';
     return 'start';
   });
   const [startSubTool, setStartSubTool] = useState<'range' | 'tuner' | 'breathing' | 'routine' | 'tempo'>('range');
   const [navHistory, setNavHistory] = useState<HistoryEntry[]>(() => {
     const parsed = parseStripeReturnFromLocation();
     if (parsed) return [{ tab: 'pricing' }];
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#profile')) return [{ tab: 'profile' }];
     return [{ tab: 'start', subTool: 'range' }];
   });
 
@@ -218,14 +239,22 @@ function MainApp() {
 
   useEffect(() => {
     const initialReturn = parseStripeReturnFromLocation();
+    const initialPortalReturn = parsePortalReturnFromLocation();
     if (initialReturn) {
       setCheckoutReturnInfo(initialReturn);
       setActiveTab('pricing');
+    } else if (initialPortalReturn) {
+      setPortalReturnPending(true);
+      setActiveTab('profile');
     }
 
     try {
       window.history.replaceState(
-        initialReturn ? { tab: 'pricing' } : { tab: activeTab, subTool: startSubTool },
+        initialReturn
+          ? { tab: 'pricing' }
+          : initialPortalReturn
+            ? { tab: 'profile' }
+            : { tab: activeTab, subTool: startSubTool },
         '',
         window.location.pathname
       );
@@ -243,6 +272,19 @@ function MainApp() {
         });
         try {
           window.history.replaceState({ tab: 'pricing' }, '', window.location.pathname);
+        } catch {}
+        return;
+      }
+
+      if (window.location.hash.startsWith('#profile') || parsePortalReturnFromLocation()) {
+        const hasPortalReturn = parsePortalReturnFromLocation();
+        prefetchTab('profile');
+        startTransition(() => {
+          if (hasPortalReturn) setPortalReturnPending(true);
+          setActiveTab('profile');
+        });
+        try {
+          window.history.replaceState({ tab: 'profile' }, '', window.location.pathname);
         } catch {}
       }
     };
@@ -268,6 +310,48 @@ function MainApp() {
       window.removeEventListener('popstate', handlePopState);
     };
   }, [navHistory]);
+
+  // Reset navigation cleanly to home screen on logout (including cross-tab logout) and clear stale checkout return across UID switch
+  useEffect(() => {
+    if (isLoggingOut) {
+      setCheckoutReturnInfo(null);
+      setActiveTab('start');
+      setStartSubTool('range');
+      setNavHistory([{ tab: 'start', subTool: 'range' }]);
+      try {
+        window.history.replaceState({ tab: 'start', subTool: 'range' }, '', window.location.pathname);
+      } catch {}
+      prevAuthUidRef.current = null;
+      return;
+    }
+
+    if (!isAuthReady) return;
+
+    const currentUid = user?.id || null;
+    if (!hasInitializedSessionTabRef.current) {
+      hasInitializedSessionTabRef.current = true;
+      prevAuthUidRef.current = currentUid;
+      return;
+    }
+
+    const previousUid = prevAuthUidRef.current;
+    if (previousUid !== currentUid) {
+      prevAuthUidRef.current = currentUid;
+
+      if (previousUid !== null && currentUid === null) {
+        setCheckoutReturnInfo(null);
+        setActiveTab('start');
+        setStartSubTool('range');
+        setNavHistory([{ tab: 'start', subTool: 'range' }]);
+        try {
+          window.history.replaceState({ tab: 'start', subTool: 'range' }, '', window.location.pathname);
+        } catch {}
+      } else if (previousUid !== null && currentUid !== null) {
+        setCheckoutReturnInfo(null);
+        setNavHistory([{ tab: activeTab, subTool: activeTab === 'start' ? startSubTool : undefined }]);
+      }
+    }
+  }, [isAuthReady, isLoggingOut, user?.id]);
 
   const lastEntry = navHistory[navHistory.length - 1];
   let backButtonLabel: string | undefined;
@@ -298,15 +382,17 @@ function MainApp() {
   );
   const streak = sessions.length > 0 ? Math.min(30, Math.max(1, sessions.length)) : 1;
 
-  if (!isAuthReady || !minLogoElapsed) {
+  const showLogoutGate = isLoggingOut || isLogoutTransitionActive;
+
+  if (!isAuthReady || !minLogoElapsed || showLogoutGate) {
     return (
       <div
         className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 select-none"
         role="status"
         aria-live="polite"
         aria-busy="true"
-        aria-label="Echora"
-        data-testid="auth-loading-gate"
+        aria-label={showLogoutGate ? 'Disconnessione in corso' : 'Echora'}
+        data-testid={showLogoutGate ? 'auth-logout-gate' : 'auth-loading-gate'}
       >
         <div className="flex flex-col items-center gap-3">
           <div className="w-16 h-16 rounded-full overflow-hidden shadow-lg shadow-sky-500/20 border-2 border-sky-400/60 bg-slate-950 flex items-center justify-center">
@@ -334,6 +420,11 @@ function MainApp() {
             className="mt-2 w-5 h-5 rounded-full border-2 border-slate-800 border-t-sky-400 animate-spin"
             aria-hidden="true"
           />
+          {showLogoutGate && (
+            <p className="mt-1 text-xs font-medium text-slate-400">
+              Disconnessione in corso...
+            </p>
+          )}
         </div>
       </div>
     );
@@ -415,6 +506,7 @@ function MainApp() {
 
           {activeTab === 'tools' && (
             <LazyToolsView
+              key={`tools-${user?.id || 'guest'}`}
               notation={notation}
               vocalProfile={vocalProfile}
               onSaveProfile={handleSaveProfile}
@@ -429,6 +521,7 @@ function MainApp() {
 
           {activeTab === 'pricing' && (
             <LazySubscriptionsView
+              key={`pricing-${user?.id || 'guest'}`}
               onNavigate={(tab) => handleNavigate(tab)}
               checkoutReturnInfo={checkoutReturnInfo}
               onClearCheckoutReturn={() => setCheckoutReturnInfo(null)}
@@ -437,10 +530,13 @@ function MainApp() {
 
           {activeTab === 'profile' && (
             <LazyUserProfileView
+              key={`profile-${user?.id || 'guest'}`}
               vocalProfile={vocalProfile}
               sessions={sessions}
               recordings={recordings}
               onNavigate={(tab, subTool, fromLabel) => handleNavigate(tab, subTool, fromLabel)}
+              portalReturnPending={portalReturnPending}
+              onClearPortalReturn={() => setPortalReturnPending(false)}
             />
           )}
 
@@ -456,6 +552,7 @@ function MainApp() {
 
           {activeTab === 'journal' && (
             <LazyPracticeHistory
+              key={`journal-${user?.id || 'guest'}`}
               sessions={sessions}
               recordings={recordings}
               onSaveRecording={handleSaveRecording}

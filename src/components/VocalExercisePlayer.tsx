@@ -1110,6 +1110,8 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
       totalCycleSteps = 24; // 3 battute in 4/4 (24 crome)
     } else if (selectedScalePattern === 'scale_4_notes_5x') {
       totalCycleSteps = 48; // 6 battute in 4/4 (48 crome)
+    } else if (selectedScalePattern === 'gliss_8_1_8_1' || selectedScalePattern === 'gliss_5_1_5_1') {
+      totalCycleSteps = 20; // Battuta 1 (4/4 = 8) + Battuta 2 (4/4 = 8) + Battuta 3 (2/4 = 4)
     }
 
     // One full preparation measure (chord of current starting key + full bar count-in)
@@ -1404,58 +1406,63 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
             setActiveMidi(null);
           }
         } else if (selectedScalePattern === 'gliss_8_1_8_1' || selectedScalePattern === 'gliss_5_1_5_1') {
-          // Defaticamento: Glissato di ottava 8-1-8-1 ([12, 0, 12, 0]) e di quinta superiore 5-1-5-1 ([7, 0, 7, 0])
-          // in 4/4 (16 crome / 8 quarti, 2 battute)
-          // 1° quarto (step 0): accordo di riferimento della fondamentale corrente
-          // 2° quarto (step 2): nota 1 (8 o 5 superiore)
-          // 3° quarto (step 4): nota 2 (1 fondamentale)
-          // 4° quarto (step 6): nota 3 (8 o 5 superiore)
-          // 5° quarto (step 8): nota 4 (1 fondamentale)
-          // 6° quarto (step 10 = chordStep1): accordo della tonalità in corso
-          // 7° quarto (step 12 = chordStep2): accordo della tonalità successiva
+          // Defaticamento: Battuta 1 (4/4) + Battuta 2 (4/4) + Battuta 3 (2/4) = 20 crome (10 quarti)
+          // Solo note MIDI discrete e stabili (nessun glissando o portamento nell'audio).
+          // gliss_8_1_8_1: [12, 0, 12, 0] -> es. E4 (2 quarti), E3 (2 quarti)
+          // gliss_5_1_5_1: [12, 5, 12, 5] -> es. E4 (2 quarti), A3 (2 quarti)
+          //
+          // BATTUTA 1 (4/4, step 0..7):
+          //   Mov. 1-2 (step 0): nota 8 sostenuta per 2 quarti
+          //   Mov. 3-4 (step 4): nota di arrivo (1 o quinta inferiore) sostenuta per 2 quarti
+          // BATTUTA 2 (4/4, step 8..15):
+          //   Mov. 1-2 (step 8): nota 8 sostenuta per 2 quarti
+          //   Mov. 3 (step 12): nota di arrivo (1 quarto)
+          //   Mov. 4 (step 14): accordo corrente (1 quarto)
+          // BATTUTA 3 (2/4, step 16..19):
+          //   Mov. 1 (step 16): nuovo accordo (1 quarto)
+          //   Mov. 2 (step 18): pausa completa
+          // BATTUTA 4 (4/4, ciclo successivo step 0): riprende sul nuovo accordo dalla nota 8
+          const highMidi = scaleMidis[0];   // nota 8 (activeRootMidi + 12)
+          const targetMidi = scaleMidis[1]; // nota 1 (activeRootMidi) o quinta inferiore (activeRootMidi + 5)
+
           if (step === 0) {
-            setCurrentNoteIndex(null);
-            setActiveMidi(activeRootMidi);
-            if (accompanimentMode !== 'silent') {
-              playChord(activeRootMidi, (stepDurationMs * 1.95) / 1000);
-            }
-          } else if (step === 2) {
             setCurrentNoteIndex(0);
-            setActiveMidi(scaleMidis[0]);
+            setActiveMidi(highMidi);
             if (accompanimentMode === 'all_notes') {
-              playNote(scaleMidis[0], (stepDurationMs * 1.95) / 1000);
+              playNote(highMidi, (stepDurationMs * 3.85) / 1000);
             }
           } else if (step === 4) {
             setCurrentNoteIndex(1);
-            setActiveMidi(scaleMidis[1]);
+            setActiveMidi(targetMidi);
             if (accompanimentMode === 'all_notes') {
-              playNote(scaleMidis[1], (stepDurationMs * 1.95) / 1000);
-            }
-          } else if (step === 6) {
-            setCurrentNoteIndex(2);
-            setActiveMidi(scaleMidis[2]);
-            if (accompanimentMode === 'all_notes') {
-              playNote(scaleMidis[2], (stepDurationMs * 1.95) / 1000);
+              playNote(targetMidi, (stepDurationMs * 3.85) / 1000);
             }
           } else if (step === 8) {
-            setCurrentNoteIndex(3);
-            setActiveMidi(scaleMidis[3]);
+            setCurrentNoteIndex(2);
+            setActiveMidi(highMidi);
             if (accompanimentMode === 'all_notes') {
-              playNote(scaleMidis[3], (stepDurationMs * 1.95) / 1000);
+              playNote(highMidi, (stepDurationMs * 3.85) / 1000);
             }
-          } else if (step === chordStep1) {
+          } else if (step === 12) {
+            setCurrentNoteIndex(3);
+            setActiveMidi(targetMidi);
+            if (accompanimentMode === 'all_notes') {
+              playNote(targetMidi, (stepDurationMs * 1.85) / 1000);
+            }
+          } else if (step === 14) {
             setCurrentNoteIndex(null);
             setActiveMidi(activeRootMidi);
             if (accompanimentMode !== 'silent') {
-              playChordSoft(activeRootMidi, (stepDurationMs * 1.95) / 1000);
+              playChordSoft(activeRootMidi, (stepDurationMs * 1.8) / 1000);
             }
-          } else if (step === chordStep2) {
+          } else if (step === 16) {
             setCurrentNoteIndex(null);
             setActiveMidi(nextMidi);
             if (accompanimentMode !== 'silent') {
-              playChord(nextMidi, (stepDurationMs * 3.9) / 1000);
+              playChord(nextMidi, (stepDurationMs * 1.8) / 1000);
             }
-          } else if (step > chordStep2) {
+          } else if (step >= 18) {
+            // Mov. 2 di Battuta 3 (2/4): pausa completa
             setCurrentNoteIndex(null);
             setActiveMidi(null);
           }
@@ -1915,7 +1922,10 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
             playMetronomeClick(isBarStart, (isBarStart ? 0.95 : 0.75) * metronomeVolumeRef.current);
           }
         } else if (step % 2 === 0) {
-          const isDownbeat = step === 0 || step === 8;
+          const isCooldownGlissCycle = selectedScalePattern === 'gliss_8_1_8_1' || selectedScalePattern === 'gliss_5_1_5_1';
+          const isDownbeat = isCooldownGlissCycle
+            ? step === 0 || step === 8 || step === 16
+            : step === 0 || step === 8;
           playMetronomeClick(isDownbeat, (isDownbeat ? 0.95 : 0.8) * metronomeVolumeRef.current);
         }
       }

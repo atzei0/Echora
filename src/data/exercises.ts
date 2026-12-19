@@ -1751,7 +1751,7 @@ export const VOCAL_EXERCISES: Exercise[] = [
     id: 'defaticamento_wee_ottava',
     title: 'WEE OTTAVA',
     category: 'Defaticamento',
-    description: 'Glissando morbido di ottava (8-1-8-1) sulla sillaba WEE per la decompressione della laringe e il rilassamento del condotto vocale.',
+    description: 'Glissando morbido di ottava discendente (8→1 · 8→1) in 4/4 + 4/4 + 2/4 sulla sillaba WEE per la decompressione della laringe e il rilassamento del condotto vocale.',
     scalePattern: 'gliss_8_1_8_1',
     allowedPatterns: ['gliss_8_1_8_1', 'gliss_5_1_5_1', 'scale_5_desc'],
     defaultVowel: 'WEE',
@@ -1760,9 +1760,9 @@ export const VOCAL_EXERCISES: Exercise[] = [
     recommendedEndMidi: 70,
     direction: 'desc',
     instructions: [
-      'Inizia dall\'ottava superiore (8) in modo morbido e privo di pressione, dopo l\'accordo di riferimento.',
-      'Esegui un glissando continuo senza attacchi separati: 8 → 1 → 8 → 1 (discendente, ascendente, discendente).',
-      'Mantieni la laringe rilassata su "WEE" e senti la gola che si decomprime ad ogni discesa.'
+      'Battuta 1 (4/4): parti dalla nota 8 (es. E4), esegui un glissando discendente continuo sui movimenti 1-2 e atterra su 1 (es. E3) sul movimento 3, mantenendola sul 4.',
+      'Battuta 2 (4/4): risali a 8 (mov. 1), mantieni sul 2, esegui il glissando discendente sul 3 e ascolta l\'accordo corrente sul 4.',
+      'Battuta 3 (2/4): nuovo accordo sul movimento 1, pausa completa sul 2; poi riprendi sul nuovo accordo in Battuta 4.'
     ],
     vocalTip: 'L\'emissione su WEE aiuta a rilassare la laringe e azzerare le tensioni accumulate.'
   },
@@ -1770,7 +1770,7 @@ export const VOCAL_EXERCISES: Exercise[] = [
     id: 'defaticamento_wee_quinta',
     title: 'WEE QUINTA',
     category: 'Defaticamento',
-    description: 'Glissando controllato di quinta superiore (5-1-5-1) su WEE per defaticare le corde vocali.',
+    description: 'Glissando controllato di quinta discendente (8→5 · 8→5) in 4/4 + 4/4 + 2/4 su WEE per defaticare le corde vocali.',
     scalePattern: 'gliss_5_1_5_1',
     allowedPatterns: ['gliss_8_1_8_1', 'gliss_5_1_5_1', 'scale_5_desc'],
     defaultVowel: 'WEE',
@@ -1779,9 +1779,9 @@ export const VOCAL_EXERCISES: Exercise[] = [
     recommendedEndMidi: 70,
     direction: 'desc',
     instructions: [
-      'Parti dalla quinta superiore (5) rispetto alla fondamentale, dopo l\'accordo di riferimento.',
-      'Esegui un glissando continuo senza attacchi separati: 5 → 1 → 5 → 1 (discendente, ascendente, discendente).',
-      'Mantieni il suono leggero e sottile su WEE visualizzando la voce che scivola senza sforzo.'
+      'Battuta 1 (4/4): parti dalla nota 8 (es. E4), esegui un glissando discendente di quinta sui movimenti 1-2 e atterra sulla quinta inferiore (es. A3) sul movimento 3, mantenendola sul 4.',
+      'Battuta 2 (4/4): risali a 8 (mov. 1), mantieni sul 2, esegui il glissando discendente di quinta sul 3 e ascolta l\'accordo corrente sul 4.',
+      'Battuta 3 (2/4): nuovo accordo sul movimento 1, pausa completa sul 2; poi riprendi sul nuovo accordo in Battuta 4.'
     ],
     vocalTip: 'Il glissato di quinta bilancia la pressione d\'aria in modo dolce.'
   },
@@ -1808,7 +1808,7 @@ export const VOCAL_EXERCISES: Exercise[] = [
     id: 'defaticamento_uuuh_ottava',
     title: 'UUUH OTTAVA',
     category: 'Defaticamento',
-    description: 'Vocale scura UUUH su glissando di ottava (8-1-8-1) per ampliare lo spazio faringeo e rilassare i muscoli laringei.',
+    description: 'Vocale scura UUUH su glissando di ottava discendente (8→1 · 8→1) in 4/4 + 4/4 + 2/4 per ampliare lo spazio faringeo e rilassare i muscoli laringei.',
     scalePattern: 'gliss_8_1_8_1',
     allowedPatterns: ['gliss_8_1_8_1', 'gliss_5_1_5_1', 'scale_5_desc'],
     defaultVowel: 'UUUH',
@@ -1817,9 +1817,9 @@ export const VOCAL_EXERCISES: Exercise[] = [
     recommendedEndMidi: 70,
     direction: 'desc',
     instructions: [
-      'Crea una cavità orale rotonda e morbida come per accennare uno sbadiglio e parti dall\'ottava superiore (8), dopo l\'accordo di riferimento.',
-      'Esegui un glissando continuo senza attacchi separati: 8 → 1 → 8 → 1 (discendente, ascendente, discendente).',
-      'Lascia scivolare la voce su UUUH sentendo il rilassamento della gola.'
+      'Battuta 1 (4/4): parti dalla nota 8 (es. E4), esegui un glissando discendente continuo sui movimenti 1-2 e atterra su 1 (es. E3) sul movimento 3, mantenendola sul 4.',
+      'Battuta 2 (4/4): risali a 8 (mov. 1), mantieni sul 2, esegui il glissando discendente sul 3 e ascolta l\'accordo corrente sul 4.',
+      'Battuta 3 (2/4): nuovo accordo sul movimento 1, pausa completa sul 2; poi riprendi sul nuovo accordo in Battuta 4.'
     ],
     vocalTip: 'La vocale UUUH abbassa delicatamente la laringe e distende il condotto vocale.'
   },
@@ -1827,7 +1827,7 @@ export const VOCAL_EXERCISES: Exercise[] = [
     id: 'defaticamento_uuuh_quinta',
     title: 'UUUH QUINTA',
     category: 'Defaticamento',
-    description: 'Glissando di quinta superiore (5-1-5-1) su UUUH per il ripristino della morbidezza e dell\'elasticità cordale.',
+    description: 'Glissando di quinta discendente (8→5 · 8→5) in 4/4 + 4/4 + 2/4 su UUUH per il ripristino della morbidezza e dell\'elasticità cordale.',
     scalePattern: 'gliss_5_1_5_1',
     allowedPatterns: ['gliss_8_1_8_1', 'gliss_5_1_5_1', 'scale_5_desc'],
     defaultVowel: 'UUUH',
@@ -1836,9 +1836,9 @@ export const VOCAL_EXERCISES: Exercise[] = [
     recommendedEndMidi: 70,
     direction: 'desc',
     instructions: [
-      'Parti dalla quinta superiore (5) rispetto alla fondamentale, dopo l\'accordo di riferimento.',
-      'Esegui un glissando continuo senza attacchi separati: 5 → 1 → 5 → 1 (discendente, ascendente, discendente).',
-      'Mantieni le labbra arrotondate in modo confortevole e rilassa la parte posteriore del palato.'
+      'Battuta 1 (4/4): parti dalla nota 8 (es. E4), esegui un glissando discendente di quinta sui movimenti 1-2 e atterra sulla quinta inferiore (es. A3) sul movimento 3, mantenendola sul 4.',
+      'Battuta 2 (4/4): risali a 8 (mov. 1), mantieni sul 2, esegui il glissando discendente di quinta sul 3 e ascolta l\'accordo corrente sul 4.',
+      'Battuta 3 (2/4): nuovo accordo sul movimento 1, pausa completa sul 2; poi riprendi sul nuovo accordo in Battuta 4.'
     ],
     vocalTip: 'Non stringere le labbra, mantieni morbidi gli angoli della bocca.'
   },

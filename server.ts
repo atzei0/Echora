@@ -925,16 +925,34 @@ async function lookupActiveStripePromotionCode(
     couponId = rawCoupon;
   }
 
-  if (couponId && typeof stripe.coupons?.retrieve === "function" && (!couponObj || !(couponObj as any).applies_to)) {
+  if (
+    couponId &&
+    typeof stripe.coupons?.retrieve === "function" &&
+    (!couponObj ||
+      !Object.prototype.hasOwnProperty.call(couponObj, "applies_to") ||
+      (couponObj as any).applies_to === undefined)
+  ) {
     try {
-      const retrieved = await stripe.coupons.retrieve(couponId);
-      if (retrieved && !(retrieved as any).deleted) {
-        couponObj = retrieved;
+      const retrieved = await stripe.coupons.retrieve(couponId, {
+        expand: ["applies_to"],
+      });
+      if (!retrieved || (retrieved as any).deleted) {
+        return null;
       }
-    } catch {}
+      couponObj = retrieved;
+    } catch (err: any) {
+      if (err?.statusCode === 404 || err?.code === "resource_missing") {
+        return null;
+      }
+      throw new PromoCodeError(
+        502,
+        "STRIPE_COUPON_RETRIEVE_FAILED",
+        "Impossibile verificare i dettagli del coupon su Stripe. Nessun riscatto è stato registrato."
+      );
+    }
   }
 
-  if (couponObj && couponObj.valid === false) {
+  if (!couponObj || couponObj.valid === false) {
     return null;
   }
 

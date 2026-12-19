@@ -26,6 +26,272 @@ const VOCAL_TIPS_EN = [
   "If lip trill is hard, support your cheeks with fingers"
 ];
 
+const CANNUCCIA_TIPS = [
+  "Cerca di mantenere un flusso d'aria costante",
+  "Cerca di non dare l'accento sulla nota alta",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Fai attenzione a non poggiare la cannuccia sul fondo del bicchiere",
+  "Tieni sempre la cannuccia con le mani per non accumulare tensioni muscolari nel viso"
+];
+
+const CANNUCCIA_TIPS_EN = [
+  "Try to maintain a steady airflow",
+  "Try not to accent the high note",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Be careful not to rest the straw on the bottom of the glass",
+  "Always hold the straw with your hands so you don't build tension in your facial muscles"
+];
+
+const TRILLO_TIPS = [
+  "Se la lingua smette di vibrare prova a spostarla più avanti o più indietro nel palato",
+  "Se la lingua smette di vibrare prova a dire TRU",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Ricordati di respirare",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota"
+];
+
+const TRILLO_TIPS_EN = [
+  "If your tongue stops vibrating, try moving it slightly forward or back along the palate",
+  "If your tongue stops vibrating, try saying TRU",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Remember to breathe",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change"
+];
+
+const VVV_TIPS = [
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Ricordati di respirare",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota"
+];
+
+const VVV_TIPS_EN = [
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Remember to breathe",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change"
+];
+
+const ZZZ_TIPS = [
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Ricordati di respirare",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota"
+];
+
+const ZZZ_TIPS_EN = [
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Remember to breathe",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change"
+];
+
+const PESCE_PALLA_TIPS = [
+  "Cerca di mantenere il flusso dell'aria sempre uguale, con le guance gonfie",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Ricordati di respirare",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota"
+];
+
+const PESCE_PALLA_TIPS_EN = [
+  "Try to keep the airflow steady, with your cheeks puffed out",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Remember to breathe",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change"
+];
+
+const MMM_TIPS = [
+  "Ricorda di sollevare gli zigomi",
+  "Fai attenzione a dove senti risuonare il suono, dovresti sentirlo nei denti anteriori",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Ricorda di aggiungere squillo per aiutarti a togliere aria e avere un suono più appuntito",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia"
+];
+
+const MMM_TIPS_EN = [
+  "Remember to lift your cheekbones",
+  "Pay attention to where you feel the sound resonating, you should feel it in your front teeth",
+  "Remember to release your air and take a new breath at each key change",
+  "Remember to add squillo (twang) to help remove breathiness and get a more focused sound",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows"
+];
+
+const UUUH_TIPS = [
+  "Ricordati di respirare",
+  "Se ti sembra di sforzare aggiungi pianto",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Ricorda di sollevare gli zigomi"
+];
+
+const UUUH_TIPS_EN = [
+  "Remember to breathe",
+  "If you feel strain, add a slight cry feeling",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change",
+  "Remember to lift your cheekbones"
+];
+
+const NG_TIPS = [
+  "Fai attenzione a dove senti risuonare il suono, deve essere tutto nel naso",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Cerca di non dare un accento di aria nella nota più alta",
+  "Se ti sembra di sforzare aggiungi pianto"
+];
+
+const NG_TIPS_EN = [
+  "Pay attention to where you feel the sound resonating, it should be completely in your nose",
+  "Remember to release your air and take a new breath at each key change",
+  "Try not to push an accent of air on the highest note",
+  "If you feel strain, add a slight cry feeling"
+];
+
+const LIP_TRILL_NG_NEE_TIPS = [
+  "Ricorda di aggiungere squillo e pensare il suono in avanti in NEE",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Se ti sembra di sforzare aggiungi pianto",
+  "Allenati a cambiare posizione della faccia velocemente (fra LIP THRILL, NG e NEE)",
+  "Modifica la vocale NEE verso la A man mano che saliamo",
+  "Apri la bocca nel NEE, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const LIP_TRILL_NG_NEE_TIPS_EN = [
+  "Remember to add squillo (twang) and think the sound forward on NEE",
+  "Remember to release your air and take a new breath at each key change",
+  "If you feel strain, add a slight cry feeling",
+  "Practice changing your facial position quickly (between LIP THRILL, NG, and NEE)",
+  "Modify the NEE vowel toward an A as we ascend",
+  "Open your mouth on NEE, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const TZ_TZ_TZE_TIPS = [
+  "Ricorda che le prime due Z sono corte",
+  "Modifica la vocale ZEE verso la A man mano che saliamo",
+  "Se ti sembra di sforzare aggiungi pianto",
+  "Ricorda di aggiungere squillo e pensare il suono in avanti in ZEE",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const TZ_TZ_TZE_TIPS_EN = [
+  "Remember that the first two Z sounds are short",
+  "Modify the ZEE vowel toward an A as we ascend",
+  "If you feel strain, add a slight cry feeling",
+  "Remember to add squillo (twang) and think the sound forward on ZEE",
+  "Remember to release your air and take a new breath at each key change",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MAM_11111_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Togli i portamenti (non fare gradini fra le note)",
+  "Modifica la vocale verso una O man mano che saliamo (senza abbassare gli zigomi)",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MAM_11111_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Remove slides/portamenti (don't step or scoop between notes)",
+  "Modify the vowel toward an O as we ascend (without dropping your cheekbones)",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MMM_MEE_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Modifica la vocale verso una A man mano che saliamo (senza abbassare gli zigomi)",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MMM_MEE_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Modify the vowel toward an A as we ascend (without dropping your cheekbones)",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MEE_151_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro",
+  "Fai attenzione a dove senti risuonare il suono",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia",
+  "Modifica la vocale verso una A man mano che saliamo (senza abbassare gli zigomi)",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MEE_151_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath",
+  "Pay attention to where you feel the sound resonating",
+  "Remember to release your air and take a new breath at each key change",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows",
+  "Modify the vowel toward an A as we ascend (without dropping your cheekbones)",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const getTipsForExercise = (exerciseId: string, lang: string): string[] => {
+  const isEn = lang === 'en';
+  switch (exerciseId) {
+    case 'cannuccia_sovt':
+      return isEn ? CANNUCCIA_TIPS_EN : CANNUCCIA_TIPS;
+    case 'trillo_sovt':
+      return isEn ? TRILLO_TIPS_EN : TRILLO_TIPS;
+    case 'vvv_sovt':
+      return isEn ? VVV_TIPS_EN : VVV_TIPS;
+    case 'zzz_sovt':
+      return isEn ? ZZZ_TIPS_EN : ZZZ_TIPS;
+    case 'pesce_palla_sovt':
+      return isEn ? PESCE_PALLA_TIPS_EN : PESCE_PALLA_TIPS;
+    case 'vocalizzo_mmm':
+      return isEn ? MMM_TIPS_EN : MMM_TIPS;
+    case 'vocalizzo_uuuh':
+      return isEn ? UUUH_TIPS_EN : UUUH_TIPS;
+    case 'vocalizzo_ng':
+      return isEn ? NG_TIPS_EN : NG_TIPS;
+    case 'vocalizzo_lip_trill_ng_nee':
+      return isEn ? LIP_TRILL_NG_NEE_TIPS_EN : LIP_TRILL_NG_NEE_TIPS;
+    case 'vocalizzo_tz_tz_tze':
+      return isEn ? TZ_TZ_TZE_TIPS_EN : TZ_TZ_TZE_TIPS;
+    case 'vocalizzo_mam_fissa':
+      return isEn ? MAM_11111_TIPS_EN : MAM_11111_TIPS;
+    case 'vocalizzo_mmm_me':
+      return isEn ? MMM_MEE_TIPS_EN : MMM_MEE_TIPS;
+    case 'vocalizzo_mee_151':
+      return isEn ? MEE_151_TIPS_EN : MEE_151_TIPS;
+    default:
+      return isEn ? VOCAL_TIPS_EN : VOCAL_TIPS;
+  }
+};
+
 interface VocalExercisePlayerProps {
   notation: NoteNotation;
   vocalProfile: VocalRangeProfile | null;
@@ -67,6 +333,8 @@ const ALL_SCALE_PATTERNS: { id: ScalePatternId; label: string }[] = [
   { id: 'ninni_111_333_111', label: '25. 111 333 111' },
   { id: 'jump_13_15_18', label: '26. 1 3, 1 5, 1 8' },
   { id: 'ma_mo_ma_run', label: '27. 1358 12321 1358 - arpeggio composto' },
+  { id: 'gliss_8_1_8_1', label: '28. Glissato di ottava 8-1-8-1' },
+  { id: 'gliss_5_1_5_1', label: '29. Glissato di quinta 5-1-5-1' },
 ];
 
 const getScalePatternLabel = (pat: { id: ScalePatternId; label: string }, lang: string, exerciseId?: string) => {
@@ -92,6 +360,8 @@ const getScalePatternLabel = (pat: { id: ScalePatternId; label: string }, lang: 
       case 'arpeggio_13521': return '21. 135 - 31 (Do-Mi-Sol-Mi-Do)';
       case 'arpeggio_185': return '22. 1 8 5 - chest, falsetto, mix';
       case 'ma_mo_ma_run': return '27. 1358 12321 1358 - compound arpeggio';
+      case 'gliss_8_1_8_1': return '28. Octave glissando 8-1-8-1';
+      case 'gliss_5_1_5_1': return '29. 5th glissando 5-1-5-1';
       default: return pat.label;
     }
   }
@@ -342,6 +612,20 @@ const COOLDOWN_BLOCK_CONFIGS = [
   },
 ];
 
+const MIN_ROOT_MIDI = 24;
+const MAX_ROOT_MIDI = 96;
+const DEFAULT_START_MIDI_ASC = 41; // Fa2 (F2) - Riscaldamento e Allenamento
+const DEFAULT_START_MIDI_COOLDOWN = 67; // Sol4 (G4) - Defaticamento
+
+const isCooldownExercise = (ex: Exercise): boolean =>
+  ex.category === 'Defaticamento' || ex.direction === 'desc';
+
+const getDefaultDirectionForExercise = (ex: Exercise): 'up' | 'down' =>
+  isCooldownExercise(ex) ? 'down' : 'up';
+
+const getDefaultStartMidiForExercise = (ex: Exercise): number =>
+  isCooldownExercise(ex) ? DEFAULT_START_MIDI_COOLDOWN : DEFAULT_START_MIDI_ASC;
+
 export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
   notation,
   vocalProfile,
@@ -464,10 +748,19 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
       matched = VOCAL_EXERCISES[0];
     }
 
+    if (allowedCategories?.includes('Defaticamento') && matched && matched.category !== 'Defaticamento') {
+      matched = VOCAL_EXERCISES.find((ex) => ex.category === 'Defaticamento') || matched;
+    }
+
     if (matched) {
+      const initialMidi = getDefaultStartMidiForExercise(matched);
+      const initialDir = getDefaultDirectionForExercise(matched);
       setSelectedExercise(matched);
       setActiveCategory(matched.category);
-      setCurrentRootMidi(matched.recommendedStartMidi);
+      setCurrentRootMidi(initialMidi);
+      currentRootMidiRef.current = initialMidi;
+      setTransposeDirection(initialDir);
+      transposeDirectionRef.current = initialDir;
       if (step.vowel) {
         setVowel(step.vowel);
       } else {
@@ -488,10 +781,10 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
           patternToSet = 'ma_mo_ma_run';
         } else if (searchContext.includes('mi me ma mo mu')) {
           patternToSet = 'scale_4_notes_5x';
-        } else if (searchContext.includes('glissando ottava') || searchContext.includes('glissato ottava') || searchContext.includes('siren glide') || searchContext.includes('1-8-1')) {
-          patternToSet = 'siren_glide';
-        } else if (searchContext.includes('glissando quinta') || searchContext.includes('glissato quinta') || searchContext.includes('1-5-1')) {
-          patternToSet = 'gliss_1_5_1';
+        } else if (searchContext.includes('glissando ottava') || searchContext.includes('glissato ottava') || searchContext.includes('siren glide') || searchContext.includes('1-8-1') || searchContext.includes('8-1-8-1')) {
+          patternToSet = matched.allowedPatterns?.includes('gliss_8_1_8_1') ? 'gliss_8_1_8_1' : 'siren_glide';
+        } else if (searchContext.includes('glissando quinta') || searchContext.includes('glissato quinta') || searchContext.includes('1-5-1') || searchContext.includes('5-1-5-1')) {
+          patternToSet = matched.allowedPatterns?.includes('gliss_5_1_5_1') ? 'gliss_5_1_5_1' : 'gliss_1_5_1';
         } else if (searchContext.includes('12344 - 12345') || searchContext.includes('1 2 3 4 5  1 2 3 4 5') || searchContext.includes('scale_mmm_me')) {
           patternToSet = 'scale_mmm_me';
         } else if (searchContext.includes('1234 - 1234') || searchContext.includes('1234 1234') || searchContext.includes('scale_4_notes_2x')) {
@@ -527,8 +820,13 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
         setActiveCategory(firstCat);
         const firstEx = VOCAL_EXERCISES.find((ex) => ex.category === firstCat);
         if (firstEx) {
+          const initialMidi = getDefaultStartMidiForExercise(firstEx);
+          const initialDir = getDefaultDirectionForExercise(firstEx);
           setSelectedExercise(firstEx);
-          setCurrentRootMidi(firstEx.recommendedStartMidi);
+          setCurrentRootMidi(initialMidi);
+          currentRootMidiRef.current = initialMidi;
+          setTransposeDirection(initialDir);
+          transposeDirectionRef.current = initialDir;
           setVowel(firstEx.defaultVowel);
           setBpm(firstEx.defaultTempoBpm);
           setSelectedScalePattern(firstEx.scalePattern);
@@ -536,13 +834,15 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
       }
     }
   }, [allowedCategories]);
-  const [currentRootMidi, setCurrentRootMidi] = useState<number>(
-    selectedExercise.recommendedStartMidi
+  const [currentRootMidi, setCurrentRootMidi] = useState<number>(() =>
+    getDefaultStartMidiForExercise(selectedExercise)
   );
   const [vowel, setVowel] = useState<string>(selectedExercise.defaultVowel);
   const [bpm, setBpm] = useState<number>(selectedExercise.defaultTempoBpm);
   const [autoTranspose, setAutoTranspose] = useState<boolean>(true);
-  const [transposeDirection, setTransposeDirection] = useState<'up' | 'down'>('up');
+  const [transposeDirection, setTransposeDirection] = useState<'up' | 'down'>(() =>
+    getDefaultDirectionForExercise(selectedExercise)
+  );
   const [transposeStep, setTransposeStep] = useState<number>(1); // 1 = semitono, 2 = 1 tono
   const [includeMetronome, setIncludeMetronome] = useState<boolean>(true);
   const [includePiano, setIncludePiano] = useState<boolean>(true);
@@ -576,13 +876,33 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
 
   // Refs for smooth sequencer timing without restarting timer on key change
   const currentRootMidiRef = useRef(currentRootMidi);
-  const sessionStartMidiRef = useRef<number>(currentRootMidi);
   useEffect(() => {
     currentRootMidiRef.current = currentRootMidi;
-    if (!isPlaying) {
-      sessionStartMidiRef.current = currentRootMidi;
-    }
-  }, [currentRootMidi, isPlaying]);
+  }, [currentRootMidi]);
+
+  // Trigger a 1-measure preparation phase (chord + count-in) on initial start,
+  // after stop/pause resume, or when switching to a different exercise.
+  const shouldPlayPrepRef = useRef<boolean>(true);
+  useEffect(() => {
+    shouldPlayPrepRef.current = true;
+  }, [selectedExercise]);
+
+  const selectedExerciseIdRef = useRef<string>(selectedExercise.id);
+  useEffect(() => {
+    selectedExerciseIdRef.current = selectedExercise.id;
+  }, [selectedExercise.id]);
+
+  const languageRef = useRef<string>(language);
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  // Reset cycle counter and hide any previous tip when switching exercises
+  useEffect(() => {
+    cycleCountRef.current = 0;
+    setCycleCount(0);
+    setActiveTip(null);
+  }, [selectedExercise.id]);
 
   const transposeDirectionRef = useRef(transposeDirection);
   useEffect(() => {
@@ -630,11 +950,12 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
 
   // When exercise changes, reset defaults
   useEffect(() => {
-    setCurrentRootMidi(
-      vocalProfile
-        ? Math.max(45, Math.min(vocalProfile.lowestMidi + 5, 65))
-        : selectedExercise.recommendedStartMidi
-    );
+    const initialMidi = getDefaultStartMidiForExercise(selectedExercise);
+    const initialDir = getDefaultDirectionForExercise(selectedExercise);
+    setCurrentRootMidi(initialMidi);
+    currentRootMidiRef.current = initialMidi;
+    setTransposeDirection(initialDir);
+    transposeDirectionRef.current = initialDir;
     setVowel(selectedExercise.defaultVowel);
     setBpm(selectedExercise.defaultTempoBpm);
 
@@ -649,7 +970,7 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
     } else {
       setSelectedScalePattern(selectedExercise.scalePattern);
     }
-  }, [selectedExercise, vocalProfile]);
+  }, [selectedExercise]);
 
   // Handle Microphone toggling
   useEffect(() => {
@@ -730,29 +1051,20 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
   const currentScaleMidis = offsets.map((off) => currentRootMidi + off);
 
   // Helper to calculate upcoming root midi and transpose direction
+  // Ascent and descent continue under manual user control without automatic stop or reversal
   const computeNextRootMidi = (current: number, dir: 'up' | 'down') => {
-    if (!autoTranspose) return { nextMidi: current, nextDir: dir, shouldStop: false };
+    if (!autoTranspose) return { nextMidi: current, nextDir: dir };
     const step = transposeStepRef.current;
     if (dir === 'up') {
-      const candidate = current + step;
-      const maxMidi = vocalProfile
-        ? Math.max(vocalProfile.highestMidi - 5, selectedExercise.recommendedStartMidi + 5)
-        : selectedExercise.recommendedEndMidi;
-      if (candidate >= maxMidi) {
-        return { nextMidi: Math.max(36, current - step), nextDir: 'down' as const, shouldStop: false };
-      }
-      return { nextMidi: Math.min(84, candidate), nextDir: 'up' as const, shouldStop: false };
+      return {
+        nextMidi: Math.min(MAX_ROOT_MIDI, current + step),
+        nextDir: 'up' as const,
+      };
     } else {
-      const candidate = current - step;
-      const absoluteFloor = 36;
-      const lowestAllowed = vocalProfile
-        ? Math.max(absoluteFloor, vocalProfile.lowestMidi)
-        : Math.max(absoluteFloor, Math.min(selectedExercise.recommendedStartMidi, sessionStartMidiRef.current) - 6);
-
-      if (candidate < lowestAllowed) {
-        return { nextMidi: current, nextDir: 'down' as const, shouldStop: true };
-      }
-      return { nextMidi: candidate, nextDir: 'down' as const, shouldStop: false };
+      return {
+        nextMidi: Math.max(MIN_ROOT_MIDI, current - step),
+        nextDir: 'down' as const,
+      };
     }
   };
 
@@ -761,6 +1073,7 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
     let timerId: NodeJS.Timeout | null = null;
 
     if (!isPlaying) {
+      shouldPlayPrepRef.current = true;
       setCurrentNoteIndex(null);
       setActiveMidi(null);
       setCurrentCycleStep(0);
@@ -774,6 +1087,8 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
     // Check time signatures
     const is68Time = ['broad_arpeggio', 'arpeggio_1358888531'].includes(selectedScalePattern);
     const is64Time = ['lip_trill_run', 'scale_5_desc', 'three_notes', 'gliss_5_1_desc', 'triad'].includes(selectedScalePattern);
+    const is64Meter = is64Time || ['arpeggio_13521', 'jump_5_1', 'arpeggio_55531', 'scale_5_gliss_desc', 'fixed_5_notes', 'ninni_111_333_111', 'jump_13_15_18'].includes(selectedScalePattern);
+    const is54Meter = ['arpeggio_531_desc', 'fixed_3_notes', 'arpeggio_185'].includes(selectedScalePattern);
 
     // Eighth note duration (ottavi / crome):
     // In 4/4, 6/4 time: (30 / bpm) * 1000 ms (bpm = quarter notes)
@@ -797,9 +1112,52 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
       totalCycleSteps = 48; // 6 battute in 4/4 (48 crome)
     }
 
+    // One full preparation measure (chord of current starting key + full bar count-in)
+    // played only on start or resume from pause.
+    const prepTotalSteps = is68Time ? 6 : is64Meter ? 12 : is54Meter ? 10 : 8;
+    let inPrep = shouldPlayPrepRef.current;
+    let prepStep = 0;
     let step = 0;
 
     const playStep = () => {
+      if (inPrep) {
+        if (prepStep < prepTotalSteps) {
+          setCurrentCycleStep(-1);
+          setTotalCycleStepsCount(totalCycleSteps);
+
+          const prepRootMidi = currentRootMidiRef.current;
+          const effectivePianoVol = includePianoRef.current ? pianoVolumeRef.current : 0;
+
+          if (prepStep === 0) {
+            setCurrentNoteIndex(null);
+            setActiveMidi(prepRootMidi);
+            if (effectivePianoVol > 0) {
+              const prepChordDurationSec = Math.max(1.2, (prepTotalSteps * stepDurationMs * 0.95) / 1000);
+              playPianoChord(prepRootMidi, prepChordDurationSec, 1.35 * effectivePianoVol);
+            }
+          }
+
+          if (metronomeVolumeRef.current > 0) {
+            if (is68Time) {
+              const isBarStart = prepStep === 0;
+              const isMidBar = prepStep === 3;
+              const isAccent = isBarStart || isMidBar;
+              playMetronomeClick(isBarStart, (isAccent ? 0.95 : 0.75) * metronomeVolumeRef.current);
+            } else if (prepStep % 2 === 0) {
+              const isDownbeat = prepStep === 0;
+              playMetronomeClick(isDownbeat, (isDownbeat ? 0.95 : 0.8) * metronomeVolumeRef.current);
+            }
+          }
+
+          prepStep++;
+          timerId = setTimeout(playStep, stepDurationMs);
+          return;
+        }
+
+        inPrep = false;
+        shouldPlayPrepRef.current = false;
+      }
+
       // 1. Check if we reached end of cycle
       if (step >= totalCycleSteps) {
         step = 0;
@@ -808,7 +1166,7 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
         setCycleCount(newCycle);
 
         if (newCycle > 0 && newCycle % 5 === 0) {
-          const tipsList = language === 'en' ? VOCAL_TIPS_EN : VOCAL_TIPS;
+          const tipsList = getTipsForExercise(selectedExerciseIdRef.current, languageRef.current);
           const tipIdx = (Math.floor(newCycle / 5) - 1) % tipsList.length;
           setActiveTip(tipsList[tipIdx]);
         } else if (newCycle % 5 === 2) {
@@ -818,24 +1176,7 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
         if (autoTranspose) {
           const current = currentRootMidiRef.current;
           const dir = transposeDirectionRef.current;
-          const { nextMidi, nextDir, shouldStop } = computeNextRootMidi(current, dir);
-
-          if (shouldStop) {
-            setIsPlaying(false);
-            if (startTimeRef.current) {
-              const elapsedSec = Math.round((Date.now() - startTimeRef.current) / 1000);
-              if (elapsedSec > 5) {
-                onExerciseComplete(selectedExercise.title, elapsedSec);
-              }
-              startTimeRef.current = null;
-            }
-            setActiveTip(
-              language === 'en'
-                ? 'Descent completed! Exercise finished.'
-                : 'Discesa completata! Esercizio terminato.'
-            );
-            return;
-          }
+          const { nextMidi, nextDir } = computeNextRootMidi(current, dir);
 
           currentRootMidiRef.current = nextMidi;
           transposeDirectionRef.current = nextDir;
@@ -878,7 +1219,7 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
       }
 
       // Handle glissando and special step mapping
-      const isGliss = ['siren_glide', 'gliss_5_1_desc', 'gliss_1_5_1', 'gliss_1_5'].includes(selectedScalePattern);
+      const isGliss = ['siren_glide', 'gliss_5_1_desc', 'gliss_1_5_1', 'gliss_1_5', 'gliss_8_1_8_1', 'gliss_5_1_5_1'].includes(selectedScalePattern);
 
       // Helper functions for scaled volume output
       const effectivePianoVol = includePianoRef.current ? pianoVolumeRef.current : 0;
@@ -1058,6 +1399,62 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
             }
           } else if (step > 4 && step < chordStep1) {
             // sustain state
+          } else if (step > chordStep2) {
+            setCurrentNoteIndex(null);
+            setActiveMidi(null);
+          }
+        } else if (selectedScalePattern === 'gliss_8_1_8_1' || selectedScalePattern === 'gliss_5_1_5_1') {
+          // Defaticamento: Glissato di ottava 8-1-8-1 ([12, 0, 12, 0]) e di quinta superiore 5-1-5-1 ([7, 0, 7, 0])
+          // in 4/4 (16 crome / 8 quarti, 2 battute)
+          // 1° quarto (step 0): accordo di riferimento della fondamentale corrente
+          // 2° quarto (step 2): nota 1 (8 o 5 superiore)
+          // 3° quarto (step 4): nota 2 (1 fondamentale)
+          // 4° quarto (step 6): nota 3 (8 o 5 superiore)
+          // 5° quarto (step 8): nota 4 (1 fondamentale)
+          // 6° quarto (step 10 = chordStep1): accordo della tonalità in corso
+          // 7° quarto (step 12 = chordStep2): accordo della tonalità successiva
+          if (step === 0) {
+            setCurrentNoteIndex(null);
+            setActiveMidi(activeRootMidi);
+            if (accompanimentMode !== 'silent') {
+              playChord(activeRootMidi, (stepDurationMs * 1.95) / 1000);
+            }
+          } else if (step === 2) {
+            setCurrentNoteIndex(0);
+            setActiveMidi(scaleMidis[0]);
+            if (accompanimentMode === 'all_notes') {
+              playNote(scaleMidis[0], (stepDurationMs * 1.95) / 1000);
+            }
+          } else if (step === 4) {
+            setCurrentNoteIndex(1);
+            setActiveMidi(scaleMidis[1]);
+            if (accompanimentMode === 'all_notes') {
+              playNote(scaleMidis[1], (stepDurationMs * 1.95) / 1000);
+            }
+          } else if (step === 6) {
+            setCurrentNoteIndex(2);
+            setActiveMidi(scaleMidis[2]);
+            if (accompanimentMode === 'all_notes') {
+              playNote(scaleMidis[2], (stepDurationMs * 1.95) / 1000);
+            }
+          } else if (step === 8) {
+            setCurrentNoteIndex(3);
+            setActiveMidi(scaleMidis[3]);
+            if (accompanimentMode === 'all_notes') {
+              playNote(scaleMidis[3], (stepDurationMs * 1.95) / 1000);
+            }
+          } else if (step === chordStep1) {
+            setCurrentNoteIndex(null);
+            setActiveMidi(activeRootMidi);
+            if (accompanimentMode !== 'silent') {
+              playChordSoft(activeRootMidi, (stepDurationMs * 1.95) / 1000);
+            }
+          } else if (step === chordStep2) {
+            setCurrentNoteIndex(null);
+            setActiveMidi(nextMidi);
+            if (accompanimentMode !== 'silent') {
+              playChord(nextMidi, (stepDurationMs * 3.9) / 1000);
+            }
           } else if (step > chordStep2) {
             setCurrentNoteIndex(null);
             setActiveMidi(null);
@@ -1561,7 +1958,7 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
   };
 
   const handleRootMidiChange = (delta: number) => {
-    setCurrentRootMidi((prev) => Math.max(36, Math.min(84, prev + delta)));
+    setCurrentRootMidi((prev) => Math.max(MIN_ROOT_MIDI, Math.min(MAX_ROOT_MIDI, prev + delta)));
   };
 
   const rootNoteInfo = getNoteInfo(currentRootMidi);
@@ -2576,10 +2973,12 @@ export const VocalExercisePlayer: React.FC<VocalExercisePlayerProps> = ({
                       setCurrentCycleStep(0);
                       setCurrentNoteIndex(null);
                       setActiveMidi(null);
-                      setCurrentRootMidi(selectedExercise.recommendedStartMidi);
-                      currentRootMidiRef.current = selectedExercise.recommendedStartMidi;
-                      setTransposeDirection('up');
-                      transposeDirectionRef.current = 'up';
+                      const resetMidi = getDefaultStartMidiForExercise(selectedExercise);
+                      const resetDir = getDefaultDirectionForExercise(selectedExercise);
+                      setCurrentRootMidi(resetMidi);
+                      currentRootMidiRef.current = resetMidi;
+                      setTransposeDirection(resetDir);
+                      transposeDirectionRef.current = resetDir;
                     }}
                     className="p-3.5 rounded-full transition-all border border-rose-500/60 bg-gradient-to-r from-rose-700 to-red-600 hover:from-rose-600 hover:to-red-500 text-white shadow-lg shadow-rose-950/50 active:scale-95 hover:scale-105"
                     title={language === 'en' ? 'Stop Exercise and Reset Key' : 'Ferma Esercizio e Ripristina Tonalità'}

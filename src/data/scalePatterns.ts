@@ -35,6 +35,8 @@ export const ALL_SCALE_PATTERNS: ScalePatternConfig[] = [
   { id: 'ninni_111_333_111', label: '25. 111 333 111 (NINNI)', labelEn: '25. 111 333 111 (NINNI)', shortFormula: '111 333 111' },
   { id: 'jump_13_15_18', label: '26. 1 3, 1 5, 1 8 - Intervalli Cresc.', labelEn: '26. 1 3, 1 5, 1 8 - Intervals', shortFormula: '1-3 1-5 1-8' },
   { id: 'ma_mo_ma_run', label: '27. 1358 - 13531 - 1358 (MA MO MA)', labelEn: '27. 1358 - 13531 - 1358 (MA MO MA)', shortFormula: '1358 13531 1358' },
+  { id: 'gliss_8_1_8_1', label: '28. Glissato di ottava 8-1-8-1', labelEn: '28. Octave glissando 8-1-8-1', shortFormula: '8 → 1 → 8 → 1' },
+  { id: 'gliss_5_1_5_1', label: '29. Glissato di quinta 5-1-5-1', labelEn: '29. 5th glissando 5-1-5-1', shortFormula: '5 → 1 → 5 → 1' },
 ];
 
 export const getScalePatternLabel = (pat: { id: ScalePatternId; label: string }, lang: string, exerciseId?: string) => {

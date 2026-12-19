@@ -211,7 +211,7 @@ export const CustomRoutineBuilder: React.FC<CustomRoutineBuilderProps> = ({ onNa
       category: ex.category,
       scalePattern: ex.scalePattern,
       vowel: ex.defaultVowel || 'A',
-      bpm: ex.defaultTempoBpm || 120,
+      bpm: ex.defaultTempoBpm || 90,
       targetTab: defaultTargetTab,
     };
 

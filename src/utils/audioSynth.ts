@@ -515,6 +515,10 @@ export function getScaleOffsets(pattern: ScalePatternId): number[] {
       return [0, 4, 0, 7, 0, 12];
     case 'ma_mo_ma_run':
       return [0, 4, 7, 12, 0, 2, 4, 2, 0, 0, 4, 7, 12];
+    case 'gliss_8_1_8_1':
+      return [12, 0, 12, 0];
+    case 'gliss_5_1_5_1':
+      return [7, 0, 7, 0];
     default:
       return [0, 2, 4, 5, 7, 5, 4, 2, 0];
   }

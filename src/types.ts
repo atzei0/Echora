@@ -36,7 +36,9 @@ export type ScalePatternId =
   | 'arpeggio_55531'      // 24. arpeggio 5 5 5 3 1 (sol sol sol mi do)
   | 'ninni_111_333_111'  // 25. ninni 111 333 111 (do do do mi mi mi do do do)
   | 'jump_13_15_18'      // 26. intervalli 13 - 15 - 18 (do mi - do sol - do do8)
-  | 'ma_mo_ma_run';      // 27. ma mo ma (1358 12321 1358)
+  | 'ma_mo_ma_run'        // 27. ma mo ma (1358 12321 1358)
+  | 'gliss_8_1_8_1'       // 28. glissato di ottava 8-1-8-1 (Defaticamento)
+  | 'gliss_5_1_5_1';      // 29. glissato di quinta 5-1-5-1 (Defaticamento, quinta superiore)
 
 export type ExerciseCategory = 
   | 'SOVT'

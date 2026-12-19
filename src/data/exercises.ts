@@ -1,5 +1,30 @@
 import { Exercise } from '../types';
 
+
+const TRAINING_TROUBLESHOOTING_TIP = [
+  "1. Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "2. Fai attenzione a dove senti risuonare il suono, deve essere in zona zigomi - denti anteriori.",
+  "3. Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "4. Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "5. Se ti sembra di sforzare aggiungi pianto, puoi pensare di imitare una faccia che piange e/o aggrottare le sopracciglia.",
+  "6. Modifica la vocale man mano che saliamo (senza abbassare gli zigomi).",
+  "   (La A verso la O, la E verso la A, la I verso la E, la O verso la A e la U verso la O) - lo so, sembra una presa in giro!",
+  "7. Apri la bocca, lo so che l'hai già chiusa!",
+  "8. Ah, dimenticavo: APRI LA BOCCA!"
+].join("\n");
+
+const TRAINING_TROUBLESHOOTING_TIP_EN = [
+  "1. Remember to lift your cheekbones right as you take a breath.",
+  "2. Pay attention to where you feel the sound resonating, it should be in the cheekbones - front teeth area.",
+  "3. Remember to release your air and take a new breath at each key change.",
+  "4. Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "5. If you feel strain, add a slight cry feeling; you can imagine making a crying face and/or furrowing your eyebrows.",
+  "6. Modify the vowel as we ascend (without dropping your cheekbones).",
+  "   (A toward O, E toward A, I toward E, O toward A, and U toward O) - I know, it sounds like a joke!",
+  "7. Open your mouth, I know you already closed it!",
+  "8. Oh, I forgot: OPEN YOUR MOUTH!"
+].join("\n");
+
 export const VOCAL_EXERCISES: Exercise[] = [
   // --- 1. SOVT ---
   {
@@ -510,7 +535,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Pattern 1358888531 (6/8): note della scala nei primi 11 ottavi, al 12° ottavo accordo del giro corrente, al 13° ottavo accordo della tonalità successiva.',
       'Senti la chiusura dolce sia in attacco che in chiusura di parola.'
     ],
-    vocalTip: 'Il suono "UM" impedisce alla laringe di salire eccessivamente.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_nay',
@@ -529,7 +555,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Pattern 1358888531 (6/8): note della scala nei primi 11 ottavi, al 12° ottavo accordo del giro corrente, al 13° ottavo accordo della tonalità successiva.',
       'Non caricare peso di petto: lascia che il twang faccia il lavoro per te.'
     ],
-    vocalTip: 'Immagina il timbro di un bimbo dispettoso o di una strega per attivare lo spessore sottile delle corde.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_mee_gliss',
@@ -547,7 +574,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Canta 1 2 3 4 5 e scivola con un glissando continuo di ritorno a 1.',
       'Conserva il timbro stretto e risonante MEE durante la discesa.'
     ],
-    vocalTip: 'Il glissando aiuta ad azzerare le rotture tra voce di petto e di testa.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_gne_13521',
@@ -565,7 +593,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Pronuncia "GNE GNE" con un twang accentuato sull\'arpeggio 1 3 5 3 1.',
       'Lascia che la consonante GN focalizzi il suono direttamente nel naso e nella maschera.'
     ],
-    vocalTip: 'Mantieni il suono leggero e tagliente come una risata dispettosa.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_ye_13521',
@@ -583,7 +612,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Canta "YE YE YE" sull\'arpeggio 1 3 5 3 1.',
       'Sfrutta l\'attacco della semivocale Y per convogliare l\'aria sul palato duro.'
     ],
-    vocalTip: 'L\'attacco in Y evita colpi di glottide e libera le vibrazioni superiori.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_mne_fissa',
@@ -607,8 +637,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Articulate "MNE" holding the sustained note.',
       'Feel the nasal M consonant blend seamlessly into the focused E vowel.'
     ],
-    vocalTip: '• Il suono MNE attiva immediatamente l\'assottigliamento delle corde vocali.\n• Mantieni la risonanza anteriore senza spingere aria o forzare la laringe.',
-    vocalTipEn: '• The MNE sound immediately engages thin vocal fold edges.\n• Maintain forward resonance without pushing air or forcing the larynx.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'mix_mee_1_8_5',
@@ -627,7 +657,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Salta all\'ottava (8) in falsetto leggero e rilassato.',
       'Scendi al 5° grado (5) fondendo i due registri in voce mista.'
     ],
-    vocalTip: 'Il salto in falsetto libera la laringe prima della sintesi in voce mista sul 5° grado.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_mam_fissa',
@@ -651,8 +682,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Repeat "MAM" 5 times on the same note.',
       'Keep the A vowel well positioned vertically without overly widening the mouth.'
     ],
-    vocalTip: '• Controlla che ciascun attacco sia identico al precedente.\n• L\'attacco in M pre-attiva le cavità di risonanza prima di aprire la A.',
-    vocalTipEn: '• Check that each onset is identical to the previous one.\n• The M onset pre-activates the resonance cavities before opening the A.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'mix_mam_11151',
@@ -676,8 +707,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing 1 1 1 on the root note, leap to the 5th degree and return to 1.',
       'Use abdominal anchoring and breath support to sustain the interval of a fifth.'
     ],
-    vocalTip: '• Mantieniti rilassato sul salto senza spingere la laringe in alto.\n• Non cambiare la forma della bocca durante il salto di quinta.',
-    vocalTipEn: '• Stay relaxed on the leap without pushing the larynx upward.\n• Do not alter mouth shape during the leap of a fifth.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'mix_he_he_heee_55531',
@@ -695,7 +726,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Inizia dal 5° grado dicendo HE HE, poi scendi 5 3 1 su HEEE.',
       'L\'aspirata H iniziale decomprime la glottide evitando tensioni.'
     ],
-    vocalTip: 'Usa un fiato leggero e fluido sull\'aspirata iniziale.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_mee_gliss_151',
@@ -713,7 +745,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Esegui un glissando continuo dal 1° al 5° e di nuovo al 1° grado.',
       'Ascolta attentamente per evitare gradini o rotture del timbro.'
     ],
-    vocalTip: 'Immagina una linea continua e morbida che collega la nota grave a quella acuta.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_eee_fry_55531',
@@ -729,9 +762,11 @@ export const VOCAL_EXERCISES: Exercise[] = [
     direction: 'asc_desc',
     instructions: [
       'Fai un piccolo "scricchiolio" in Vocal Fry subito prima di emettere la vocale E sul 5° grado.',
+      'Preparati la posizione già dal fry.',
       'Scendi 5 3 1 mantenendo la gola totalmente rilassata.'
     ],
-    vocalTip: 'Il vocal fry aiuta le corde a chiudersi dolcemente senza pressione d\'aria eccessiva.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_he_he_181_gliss',
@@ -749,7 +784,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Scivola dal 1° grado all\'8° e ritorna al 1° con un glissando continuo.',
       'L\'aspirata H ti protegge da strettoie e sforzi laringei.'
     ],
-    vocalTip: 'Lascia che la voce sfumi verso la testa man mano che sali verso l\'ottava.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'mix_mne_111_5_gliss',
@@ -773,8 +809,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing 1 1 1 on MNE, jump to the 5th and slide down with a glissando to the 1st.',
       'Maintain the bright squillo of the MNE sound throughout the descent.'
     ],
-    vocalTip: '• Il glissando finale rilassa la muscolatura dopo l\'attacco in salto.\n• Mantieni la risonanza anteriore costante per tutto il passaggio.',
-    vocalTipEn: '• The final glissando relaxes the musculature after the leap attack.\n• Maintain consistent forward resonance throughout the entire passage.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
 
   // --- 3. RISONANZE ---
@@ -802,8 +838,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing GNE GNE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_13521: {
         instructions: [
@@ -816,8 +852,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing GNE GNE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -830,8 +866,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing GNE GNE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -859,8 +895,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing YE YE YE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_13521: {
         instructions: [
@@ -873,8 +909,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing YE YE YE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -887,8 +923,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing YE YE YE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -914,8 +950,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Articulate "MNE" holding the sustained note.',
       'Feel the nasal M consonant blend seamlessly into the focused E vowel.'
     ],
-    vocalTip: '• Il suono MNE attiva immediatamente l\'assottigliamento delle corde vocali.\n• Mantieni la risonanza anteriore senza spingere aria o forzare la laringe.',
-    vocalTipEn: '• The MNE sound immediately engages thin vocal fold edges.\n• Maintain forward resonance without pushing air or forcing the larynx.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'res_mne_111_5_gliss',
@@ -939,8 +975,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing 1 1 1 on MNE, jump to the 5th and slide down with a glissando to the 1st.',
       'Maintain the bright squillo of the MNE sound throughout the descent.'
     ],
-    vocalTip: '• Il glissando finale rilassa la muscolatura dopo l\'attacco in salto.\n• Mantieni la risonanza anteriore costante per tutto il passaggio.',
-    vocalTipEn: '• The final glissando relaxes the musculature after the leap attack.\n• Maintain consistent forward resonance throughout the entire passage.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'res_mam_fissa',
@@ -964,8 +1000,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Repeat "MAM" 5 times on the same note.',
       'Keep the A vowel well positioned vertically without overly widening the mouth.'
     ],
-    vocalTip: '• Controlla che ciascun attacco sia identico al precedente.\n• L\'attacco in M pre-attiva le cavità di risonanza prima di aprire la A.',
-    vocalTipEn: '• Check that each onset is identical to the previous one.\n• The M onset pre-activates the resonance cavities before opening the A.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'res_mam_11151',
@@ -989,8 +1025,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing 1 1 1 on the root note, leap to the 5th degree and return to 1.',
       'Use abdominal anchoring and breath support to sustain the interval of a fifth.'
     ],
-    vocalTip: '• Mantieniti rilassato sul salto senza spingere la laringe in alto.\n• Non cambiare la forma della bocca durante il salto di quinta.',
-    vocalTipEn: '• Stay relaxed on the leap without pushing the larynx upward.\n• Do not alter mouth shape during the leap of a fifth.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'res_chicchi',
@@ -1016,8 +1052,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing CHICCHI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'Make sure to clearly articulate the C and double C consonants, which in this case help eliminate breathiness.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_531_desc: {
         instructions: [
@@ -1030,8 +1066,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHICCHI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Make sure to clearly articulate the C and double C consonants, which in this case help eliminate breathiness.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -1044,8 +1080,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHICCHI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Make sure to clearly articulate the C and double C consonants, which in this case help eliminate breathiness.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -1073,8 +1109,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing CHIII with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'Here you do not have the double C to help remove air, so it is your job to maintain the same bright squillante resonance and you will need to concentrate!'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_531_desc: {
         instructions: [
@@ -1087,8 +1123,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHIII with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Here you do not have the double C to help remove air, so it is your job to maintain the same bright squillante resonance and you will need to concentrate!'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -1101,8 +1137,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHIII with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Here you do not have the double C to help remove air, so it is your job to maintain the same bright squillante resonance and you will need to concentrate!'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -1130,8 +1166,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing NINNI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'Make sure to clearly articulate the N and double N consonants, which in this case help project the tone forward and create an edgier sound.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
 
   // --- 4. AGILITÀ ---
@@ -1151,7 +1187,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Pronuncia "MA" sull\'arpeggio 1 3 5 8, "MO" sulla scala 1 2 3 2 1 e "MA" sul secondo arpeggio 1 3 5 8.',
       'Mantieni la laringe stabile e la cavità orale flessibile nei repentini cambi vocalici.'
     ],
-    vocalTip: 'Sfrutta l\'agilità della lingua e delle labbra senza muovere bruscamente la gola.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
 
   // --- 5. ADDUZIONE ---
@@ -1179,8 +1216,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing GNE GNE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_13521: {
         instructions: [
@@ -1193,8 +1230,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing GNE GNE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -1207,8 +1244,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing GNE GNE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -1236,8 +1273,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing YE YE YE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.\n• Pay attention not to make a purely nasal sound: the tone should be bright and squillante, but not completely in the nose.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_13521: {
         instructions: [
@@ -1250,8 +1287,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing YE YE YE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -1264,8 +1301,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing YE YE YE with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'This sound helps project the tone forward, reduce breathiness, improve vocal fold adduction, and reach high notes with greater ease.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.\n• Presta attenzione a non fare un suono puramente nasale: il suono deve essere squillante ma non totalmente nel naso.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -1291,8 +1328,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Articulate "MNE" holding the sustained note.',
       'Feel the nasal M consonant blend seamlessly into the focused E vowel.'
     ],
-    vocalTip: '• Il suono MNE attiva immediatamente l\'assottigliamento delle corde vocali.\n• Mantieni la risonanza anteriore senza spingere aria o forzare la laringe.',
-    vocalTipEn: '• The MNE sound immediately engages thin vocal fold edges.\n• Maintain forward resonance without pushing air or forcing the larynx.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'add_mam_fissa',
@@ -1316,8 +1353,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Repeat "MAM" 5 times on the same note.',
       'Keep the A vowel well positioned vertically without overly widening the mouth.'
     ],
-    vocalTip: '• Controlla che ciascun attacco sia identico al precedente.\n• L\'attacco in M pre-attiva le cavità di risonanza prima di aprire la A.',
-    vocalTipEn: '• Check that each onset is identical to the previous one.\n• The M onset pre-activates the resonance cavities before opening the A.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'add_mam_11151',
@@ -1341,8 +1378,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing 1 1 1 on the root note, leap to the 5th degree and return to 1.',
       'Use abdominal anchoring and breath support to sustain the interval of a fifth.'
     ],
-    vocalTip: '• Mantieniti rilassato sul salto senza spingere la laringe in alto.\n• Non cambiare la forma della bocca durante il salto di quinta.',
-    vocalTipEn: '• Stay relaxed on the leap without pushing the larynx upward.\n• Do not alter mouth shape during the leap of a fifth.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'add_chicchi',
@@ -1368,8 +1405,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing CHICCHI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'Make sure to clearly articulate the C and double C consonants, which in this case help eliminate breathiness.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_531_desc: {
         instructions: [
@@ -1382,8 +1419,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHICCHI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Make sure to clearly articulate the C and double C consonants, which in this case help eliminate breathiness.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -1396,8 +1433,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHICCHI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Make sure to clearly articulate the C and double C consonants, which in this case help eliminate breathiness.'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -1425,8 +1462,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing CHIII with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'Here you do not have the double C to help remove air, so it is your job to maintain the same bright squillante resonance and you will need to concentrate!'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.',
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
     patternOverrides: {
       arpeggio_531_desc: {
         instructions: [
@@ -1439,8 +1476,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHIII with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Here you do not have the double C to help remove air, so it is your job to maintain the same bright squillante resonance and you will need to concentrate!'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       },
       three_notes: {
         instructions: [
@@ -1453,8 +1490,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
           'Sing CHIII with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
           'Here you do not have the double C to help remove air, so it is your job to maintain the same bright squillante resonance and you will need to concentrate!'
         ],
-        vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-        vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+        vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+        vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
       }
     }
   },
@@ -1482,8 +1519,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Sing NINNI with a bright, squillante voice, with twang, ugly, like a witch (call it what you like).',
       'Make sure to clearly articulate the N and double N consonants, which in this case help project the tone forward and create an edgier sound.'
     ],
-    vocalTip: '• È molto comune diminuire l\'intensità dello squillo man mano che vai avanti: è normale, finché non ti abitui. Quindi puoi provare a registrarti per sentire quando lo diminuisci, ma in ogni caso ci saranno le istruzioni nel player che ogni tanto ti ricorderanno cosa devi fare.',
-    vocalTipEn: '• It is very common to reduce the intensity of the squillo/twang as you progress: this is normal until you get used to it. You can try recording yourself to hear when it drops, but in any case the player reminders will occasionally prompt you on what to do.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN
   },
   {
     id: 'add_he_13_15_18',
@@ -1501,7 +1538,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Canta 1 -> 3, 1 -> 5, 1 -> 8 (Do Mi, Do Sol, Do Do ottava) pronunciando "HE" su ogni nota.',
       'Esegui un attacco netto e controllato per sollecitare l\'adduzione elastica sulle ampiezze crescenti.'
     ],
-    vocalTip: 'L\'attacco in HE deve essere pronto e pulito, senza colpi di gola violenti.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
 
   // --- 6. ARTICOLAZIONE ---
@@ -1523,7 +1561,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Canta "MAM" 5 volte sulla stessa nota ancorando le spalle e i dorsali.',
       'Senti la radice del suono nel corpo per evitare pressioni alla gola.'
     ],
-    vocalTip: 'Attiva la muscolatura del busto a ogni ripetizione.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'anc_mam_11151',
@@ -1541,7 +1580,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Ripeti 1 1 1 su MAM per stabilizzare l\'ancoraggio, poi esegui il salto al 5° grado.',
       'Mantieni i dorsali e i pettorali attivi durante l\'estensione verso l\'alto.'
     ],
-    vocalTip: 'L\'ancoraggio previene la salita indesiderata della laringe sul salto.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'anc_he_he_heee_55531',
@@ -1559,7 +1599,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Esegui due attacchi "HE HE" sul 5° grado e scendi con "HEEE" su 5 3 1.',
       'Sfrutta l\'impulso del fiato per ingaggiare la muscolatura di sostegno.'
     ],
-    vocalTip: 'Gli attacchi in HE attivano immediatamente il supporto muscolare profondo.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'anc_mee_gliss_151',
@@ -1577,7 +1618,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Scivola lentamente dalla fondamentale alla quinta e ritorna su MEE.',
       'Mentre il suono sale, immagina di spingere verso il basso con l\'ancoraggio corporeo.'
     ],
-    vocalTip: 'L\'ancoraggio contrario alla direzione del pitch stabilizza il condotto vocale.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'anc_eee_fry_55531',
@@ -1595,7 +1637,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Inizia la nota con un leggero crepitio (Vocal Fry) e poi sviluppa la nota piena su 5 3 1.',
       'Il Fry rilassa la gola e attiva il supporto addominale e dorsale.'
     ],
-    vocalTip: 'Il Fry permette di agganciare le corde senza alcuna tensione laringea.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'anc_he_he_181_gliss',
@@ -1613,7 +1656,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Attacca "HE" sulla nota base e scivola fino all\'ottava superiore e ritorno su "HE".',
       'Mantieni le testa dritta e la schiena espansa durante l\'estensione acuta.'
     ],
-    vocalTip: 'Non permettere all\'ancoraggio di mollare nel passaggio all\'acuto.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'anc_mne_111_5_gliss',
@@ -1631,7 +1675,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Ripeti 1 1 1 e poi fai un glissando fluido verso la quinta nota (5) tornando a 1.',
       'La combinazione di MNE e ancoraggio impedisce irrigidimenti gola.'
     ],
-    vocalTip: 'Mantieni l\'appoggio costante durante la salita alla quinta.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
 
   // --- 8. SOSTEGNO ---
@@ -1653,7 +1698,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Ripeti 3 volte la stessa nota dicendo "MNE" variando il volume dal piano al forte.',
       'Conserva l\'intonazione e il timbro pulito sia a volume basso che elevato.'
     ],
-    vocalTip: 'Non spingere con la gola nel forte e non perdere l\'adduzione nel piano.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'din_mee_185',
@@ -1671,7 +1717,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Canta 1 (petto, volume pieno), 8 (falsetto, volume piano/leggero), 5 (misto, volume medio/equilibrato).',
       'Controlla il flusso d\'aria per rendere morbido ogni passaggio di registro.'
     ],
-    vocalTip: 'Sintonizza la dinamica con il registro per un suono omogeneo.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'din_mee_111_falsetto_petto',
@@ -1689,7 +1736,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Inizia il primo attacco in falsetto leggero, il secondo in voce mista e il terzo in voce di petto piena.',
       'Sperimenta la flessibilità dinamica e timbrica rimanendo sulla stessa nota.'
     ],
-    vocalTip: 'Il cambio di massa cordale deve avvenire senza scatti.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'din_mam_fissa',
@@ -1707,7 +1755,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Canta "MAM" 5 volte di seguito aumentando il volume sui primi tre e diminuendolo sui restanti due.',
       'Mantieni l\'appoggio addominale costante durante la sfumatura.'
     ],
-    vocalTip: 'Il fiato cresce e diminuisce come un\'onda.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'din_mam_11151',
@@ -1725,7 +1774,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Esegui 1 1 1 a volume moderato/piano, spingi al volume forte sul 5° grado e rientra al piano sull\'1.',
       'Sperimenta il contrasto dinamico preciso tra la nota fondamentale e il salto.'
     ],
-    vocalTip: 'L\'espansione del volume al 5° grado richiede maggior sostegno dal corpo.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
   {
     id: 'din_mee_gliss_151',
@@ -1743,7 +1793,8 @@ export const VOCAL_EXERCISES: Exercise[] = [
       'Scivola da 1 a 5 crescendo d\'intensità e ritorna a 1 sfumando il suono.',
       'L\'emissione deve rimanere fluida e controlled senza buchi di fiato.'
     ],
-    vocalTip: 'Il glissando dinamico perfeziona il controllo della pressione sottoglottica.'
+    vocalTip: TRAINING_TROUBLESHOOTING_TIP,
+    vocalTipEn: TRAINING_TROUBLESHOOTING_TIP_EN,
   },
 
   // --- 10. DEFATICAMENTO ---

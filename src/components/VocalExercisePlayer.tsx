@@ -258,6 +258,224 @@ const MEE_151_TIPS_EN = [
   "OPEN YOUR MOUTH!"
 ];
 
+const MIX_MEEE_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "Se ti sembra di sforzare aggiungi pianto",
+  "Modifica la vocale verso una A man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_MEEE_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "If you feel strain, add a slight cry feeling",
+  "Modify the vowel toward an A as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_MIME_MA_MO_MU_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica le vocali man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_MIME_MA_MO_MU_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowels as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_MUM_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica la vocale verso una O man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_MUM_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowel toward an O as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_A_VOWEL_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica la vocale verso una A man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_A_VOWEL_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowel toward an A as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_MEE_GLISS_TIPS = [
+  ...MIX_A_VOWEL_TIPS,
+  "Fai il glissando lento badando al passaggio di registro."
+];
+
+const MIX_MEE_GLISS_TIPS_EN = [
+  ...MIX_A_VOWEL_TIPS_EN,
+  "Do the glissando slowly, paying attention to the register transition."
+];
+
+const MIX_GNE_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica la vocale verso una A man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_GNE_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang)",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowel toward an A as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_MNE_FISSA_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono, devi sentirlo in zona zigomi - denti anteriori.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica la vocale verso una A man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_MNE_FISSA_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating, you should feel it in the cheekbones - front teeth area.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowel toward an A as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_MAM_FISSA_TIPS = [
+  ...MIX_MUM_TIPS,
+  "Non fare i portamenti (fai le note a robottino)."
+];
+
+const MIX_MAM_FISSA_TIPS_EN = [
+  ...MIX_MUM_TIPS_EN,
+  "Don't slide between notes (sing them cleanly like a robot)."
+];
+
+const MIX_MAM_11151_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo per togliere aria e proiettare il suono verso l'esterno.",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica la vocale verso una A/O man mano che saliamo (senza abbassare gli zigomi).",
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!"
+];
+
+const MIX_MAM_11151_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang) to remove breathiness and project the sound outward.",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowel toward an A/O as we ascend (without dropping your cheekbones).",
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!"
+];
+
+const MIX_BACK_SUPPORT_TIPS = [
+  ...MIX_A_VOWEL_TIPS,
+  "usa il supporto dorsale, sennò non ne esci."
+];
+
+const MIX_BACK_SUPPORT_TIPS_EN = [
+  ...MIX_A_VOWEL_TIPS_EN,
+  "use your back support, otherwise you won't make it through."
+];
+
+const RES_CHICCHI_STYLE_TIPS = [
+  "Ricorda di sollevare gli zigomi già quando prendi il respiro.",
+  "Fai attenzione a dove senti risuonare il suono.",
+  "Ricorda di buttare fuori l'aria e prendere un nuovo respiro al cambio di nota.",
+  "Ricorda di aggiungere squillo",
+  "Ricorda di fare una doppia C",
+  "Se ti sembra di sforzare aggiungi pianto, aggrottando le sopracciglia.",
+  "Modifica la vocale verso una E man mano che saliamo (senza abbassare gli zigomi)."
+];
+
+const RES_CHICCHI_STYLE_TIPS_EN = [
+  "Remember to lift your cheekbones right as you take a breath.",
+  "Pay attention to where you feel the sound resonating.",
+  "Remember to release your air and take a new breath at each key change.",
+  "Remember to add squillo (twang)",
+  "Remember to pronounce a double C",
+  "If you feel strain, add a slight cry feeling by furrowing your eyebrows.",
+  "Modify the vowel toward an E as we ascend (without dropping your cheekbones)."
+];
+
+const ADD_HE_13_15_18_TIPS = [
+  ...RES_CHICCHI_STYLE_TIPS,
+  "Apri la bocca, lo so che l'hai già chiusa!",
+  "APRI LA BOCCA!",
+  "usa il supporto dorsale, sennò non ne esci."
+];
+
+const ADD_HE_13_15_18_TIPS_EN = [
+  ...RES_CHICCHI_STYLE_TIPS_EN,
+  "Open your mouth, I know you already closed it!",
+  "OPEN YOUR MOUTH!",
+  "use your back support, otherwise you won't make it through."
+];
+
 const getTipsForExercise = (exerciseId: string, lang: string): string[] => {
   const isEn = lang === 'en';
   switch (exerciseId) {
@@ -287,6 +505,68 @@ const getTipsForExercise = (exerciseId: string, lang: string): string[] => {
       return isEn ? MMM_MEE_TIPS_EN : MMM_MEE_TIPS;
     case 'vocalizzo_mee_151':
       return isEn ? MEE_151_TIPS_EN : MEE_151_TIPS;
+    case 'mix_meee':
+      return isEn ? MIX_MEEE_TIPS_EN : MIX_MEEE_TIPS;
+    case 'mix_mime_ma_mo_mu':
+      return isEn ? MIX_MIME_MA_MO_MU_TIPS_EN : MIX_MIME_MA_MO_MU_TIPS;
+    case 'mix_mum':
+      return isEn ? MIX_MUM_TIPS_EN : MIX_MUM_TIPS;
+    case 'mix_nay':
+      return isEn ? MIX_A_VOWEL_TIPS_EN : MIX_A_VOWEL_TIPS;
+    case 'mix_mee_gliss':
+      return isEn ? MIX_MEE_GLISS_TIPS_EN : MIX_MEE_GLISS_TIPS;
+    case 'mix_gne_13521':
+    case 'res_gne':
+    case 'add_gne':
+      return isEn ? MIX_GNE_TIPS_EN : MIX_GNE_TIPS;
+    case 'mix_ye_13521':
+    case 'res_ye':
+    case 'add_ye':
+      return isEn ? MIX_A_VOWEL_TIPS_EN : MIX_A_VOWEL_TIPS;
+    case 'mix_mne_fissa':
+    case 'res_mne_fissa':
+    case 'add_mne_fissa':
+      return isEn ? MIX_MNE_FISSA_TIPS_EN : MIX_MNE_FISSA_TIPS;
+    case 'mix_mee_1_8_5':
+    case 'din_mee_185':
+      return isEn ? MIX_A_VOWEL_TIPS_EN : MIX_A_VOWEL_TIPS;
+    case 'mix_mam_fissa':
+    case 'res_mam_fissa':
+    case 'add_mam_fissa':
+    case 'anc_mam_fissa':
+      return isEn ? MIX_MAM_FISSA_TIPS_EN : MIX_MAM_FISSA_TIPS;
+    case 'mix_mam_11151':
+    case 'res_mam_11151':
+    case 'add_mam_11151':
+    case 'anc_mam_11151':
+      return isEn ? MIX_MAM_11151_TIPS_EN : MIX_MAM_11151_TIPS;
+    case 'mix_he_he_heee_55531':
+    case 'anc_he_he_heee_55531':
+      return isEn ? MIX_A_VOWEL_TIPS_EN : MIX_A_VOWEL_TIPS;
+    case 'mix_mee_gliss_151':
+    case 'anc_mee_gliss_151':
+      return isEn ? MIX_A_VOWEL_TIPS_EN : MIX_A_VOWEL_TIPS;
+    case 'mix_eee_fry_55531':
+    case 'anc_eee_fry_55531':
+      return isEn ? MIX_BACK_SUPPORT_TIPS_EN : MIX_BACK_SUPPORT_TIPS;
+    case 'mix_he_he_181_gliss':
+    case 'anc_he_he_181_gliss':
+      return isEn ? MIX_A_VOWEL_TIPS_EN : MIX_A_VOWEL_TIPS;
+    case 'mix_mne_111_5_gliss':
+    case 'res_mne_111_5_gliss':
+    case 'anc_mne_111_5_gliss':
+      return isEn ? MIX_BACK_SUPPORT_TIPS_EN : MIX_BACK_SUPPORT_TIPS;
+    case 'res_chicchi':
+    case 'add_chicchi':
+      return isEn ? RES_CHICCHI_STYLE_TIPS_EN : RES_CHICCHI_STYLE_TIPS;
+    case 'res_chiii':
+    case 'add_chiii':
+      return isEn ? RES_CHICCHI_STYLE_TIPS_EN : RES_CHICCHI_STYLE_TIPS;
+    case 'res_ninni_111_333_111':
+    case 'add_ninni_111_333_111':
+      return isEn ? RES_CHICCHI_STYLE_TIPS_EN : RES_CHICCHI_STYLE_TIPS;
+    case 'add_he_13_15_18':
+      return isEn ? ADD_HE_13_15_18_TIPS_EN : ADD_HE_13_15_18_TIPS;
     default:
       return isEn ? VOCAL_TIPS_EN : VOCAL_TIPS;
   }

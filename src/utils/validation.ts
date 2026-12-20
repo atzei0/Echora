@@ -20,7 +20,8 @@ export const INPUT_LIMITS = {
   RECORDING_NAME_MAX: 100,
   RECORDING_NOTE_MAX: 500,
   SEARCH_MAX: 100,
-  AVATAR_MAX_BYTES: 350 * 1024, // <350 KB so Firestore 1 MiB doc limit is safely respected
+  AVATAR_MAX_BYTES: 5 * 1024 * 1024, // 5 MB (5,242,880 bytes) upload limit; compressed client-side for Firestore storage
+  AVATAR_DATA_URL_MAX_LENGTH: 500_000, // matches firestore.rules & firebase-blueprint.json avatarUrl limit
   DEMO_AUDIO_MAX_BYTES: 10 * 1024 * 1024, // 10 MB
   EXERCISE_ID_MAX: 128,
 } as const;
@@ -131,7 +132,7 @@ export function isSafeAvatarUrl(url: unknown): boolean {
     return trimmed.length <= 2048;
   }
   if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
-    return trimmed.length <= 500_000;
+    return trimmed.length <= INPUT_LIMITS.AVATAR_DATA_URL_MAX_LENGTH;
   }
   return false;
 }

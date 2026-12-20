@@ -520,29 +520,101 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
     }
   };
 
-  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressAvatarToDataUrl = (file: File): Promise<string> => {
+    const TARGET_MAX_LENGTH = 480_000;
+
+    const readAsDataUrl = (inputFile: File): Promise<string> =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') {
+            resolve(reader.result);
+          } else {
+            reject(new Error('Lettura immagine non riuscita.'));
+          }
+        };
+        reader.onerror = () => reject(new Error('Lettura immagine non riuscita.'));
+        reader.readAsDataURL(inputFile);
+      });
+
+    const loadImage = (src: string): Promise<HTMLImageElement> =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Immagine non valida o danneggiata.'));
+        img.src = src;
+      });
+
+    return readAsDataUrl(file).then(async (originalDataUrl) => {
+      if (originalDataUrl.length <= TARGET_MAX_LENGTH) {
+        return originalDataUrl;
+      }
+
+      const img = await loadImage(originalDataUrl);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('Impossibile elaborare l\'immagine nel browser.');
+      }
+
+      const maxDims = [512, 384, 256];
+      const qualities = [0.85, 0.72, 0.58];
+      const preferredFormats: Array<'image/webp' | 'image/jpeg'> =
+        file.type === 'image/jpeg' ? ['image/jpeg', 'image/webp'] : ['image/webp', 'image/jpeg'];
+
+      for (const maxDim of maxDims) {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        canvas.width = width;
+        canvas.height = height;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        for (const fmt of preferredFormats) {
+          for (const q of qualities) {
+            const candidate = canvas.toDataURL(fmt, q);
+            if (
+              candidate.startsWith(`data:${fmt};base64,`) &&
+              candidate.length <= TARGET_MAX_LENGTH
+            ) {
+              return candidate;
+            }
+          }
+        }
+      }
+
+      throw new Error('Immagine troppo complessa da ottimizzare per il salvataggio del profilo.');
+    });
+  };
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setProfileErrorMsg('');
 
     if (!ALLOWED_AVATAR_MIME_TYPES.has(file.type)) {
       setProfileErrorMsg('Formato immagine non supportato. Usa JPG, PNG o WebP.');
+      e.target.value = '';
       return;
     }
 
     if (file.size > INPUT_LIMITS.AVATAR_MAX_BYTES) {
-      setProfileErrorMsg('Seleziona un\'immagine inferiore a 350 KB.');
+      setProfileErrorMsg('Seleziona un\'immagine inferiore a 5 MB.');
+      e.target.value = '';
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      updateUser({ avatarUrl: base64 });
+    try {
+      const optimizedBase64 = await compressAvatarToDataUrl(file);
+      updateUser({ avatarUrl: optimizedBase64 });
       setSaveSuccessMsg('Foto profilo aggiornata con successo!');
       setTimeout(() => setSaveSuccessMsg(''), 4000);
-    };
-    reader.readAsDataURL(file);
+    } catch (err: any) {
+      setProfileErrorMsg(err?.message || 'Errore durante il caricamento dell\'immagine.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   if (!user) {
@@ -831,7 +903,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
               {/* Avatar Selector in Edit Form */}
               <div className="space-y-2">
-                <label className="block text-slate-400 font-bold text-xs">Foto Profilo (max 350 KB, JPG/PNG/WebP)</label>
+                <label className="block text-slate-400 font-bold text-xs">Foto Profilo (max 5 MB, JPG/PNG/WebP)</label>
                 <div className="flex flex-wrap items-center gap-3">
                   <label
                     htmlFor="avatar-file-input-edit"
